@@ -27,7 +27,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build and test NebulaKit on the simulator
         working-directory: Packages/NebulaKit
         run: |
@@ -44,11 +44,11 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build MLX backend for iOS devices
         working-directory: Packages/NebulaMLX
         run: |
           set -o pipefail
-          xcodebuild build -scheme MLXBackend -destination "generic/platform=iOS" \
+          xcodebuild build -scheme NebulaMLX -destination "generic/platform=iOS" \
             -derivedDataPath /tmp/mlx -skipPackagePluginValidation -skipMacroValidation \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/mlx.log | xcbeautify --renderer github-actions
