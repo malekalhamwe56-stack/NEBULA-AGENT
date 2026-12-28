@@ -145,7 +145,7 @@ private func picture(_ lines: [(String, CGFloat)], size: CGSize = CGSize(width: 
             """)
         let page = try await browser.extract()
         #expect(page.title == "Headphones")
-        #expect(page.price == Price(amount: try #require(Decimal(string: "199.95")), currency: "EUR"), "The declared price wins")
+        #expect(page.price == Price(amount: Decimal(19995) / 100, currency: "EUR"), "The declared price wins")
         #expect(page.tables == [[["Weight", "250 g"]]])
         #expect(page.links.first?.url == "https://shop.example/x")
         #expect(!page.text.contains("hidden words"))
@@ -215,6 +215,8 @@ private func picture(_ lines: [(String, CGFloat)], size: CGSize = CGSize(width: 
     }
 }
 
+@MainActor private final class Opened { var url: URL? }
+
 @Suite @MainActor struct ShortcutTests {
     @Test func buildsApplesDocumentedAddress() throws {
         let url = try #require(ShortcutBridge.url(name: "Good Night & more", input: "a+b", token: "T"))
@@ -225,15 +227,15 @@ private func picture(_ lines: [(String, CGFloat)], size: CGSize = CGSize(width: 
     }
 
     @Test func waitsForTheRealAnswer() async throws {
-        var opened: URL?
+        let opened = Opened()
         let bridge = ShortcutBridge { url in
-            opened = url
+            opened.url = url
             return true
         }
         async let outcome = bridge.run(name: "Test", input: nil)
-        while opened == nil { try await Task.sleep(for: .milliseconds(5)) }
+        while opened.url == nil { try await Task.sleep(for: .milliseconds(5)) }
         #expect(bridge.handle(try #require(URL(string: "nebula://shortcut/success?token=wrong&result=fake"))))
-        let query = URLComponents(url: try #require(opened), resolvingAgainstBaseURL: false)?.queryItems
+        let query = URLComponents(url: try #require(opened.url), resolvingAgainstBaseURL: false)?.queryItems
         let answer = try #require(query?.first { $0.name == "x-success" }?.value)
         _ = bridge.handle(try #require(URL(string: answer + "&result=done")))
         #expect(try await outcome == .finished("done"), "A made-up token is ignored")

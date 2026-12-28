@@ -54,6 +54,8 @@ public actor ModelRuntime {
         public var loadedModelID: String?
         public var isLoading = false
         public var isGenerating = false
+
+        public init() {}
     }
 
     private struct Resident {

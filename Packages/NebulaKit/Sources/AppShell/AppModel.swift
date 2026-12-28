@@ -270,9 +270,9 @@ struct LaunchOptions {
 #endif
 
 /// Carries routing decisions from the runtime to the screen.
-private final class RouteRelay: @unchecked Sendable {
-    // Unchecked: `handler` is set once, on the main actor, before the first request can run.
-    @MainActor var handler: ((RoutingDecision) -> Void)?
-    func send(_ decision: RoutingDecision) { Task { @MainActor in handler?(decision) } }
+@MainActor
+private final class RouteRelay {
+    var handler: ((RoutingDecision) -> Void)?
+    nonisolated func send(_ decision: RoutingDecision) { Task { @MainActor in handler?(decision) } }
 }
 #endif

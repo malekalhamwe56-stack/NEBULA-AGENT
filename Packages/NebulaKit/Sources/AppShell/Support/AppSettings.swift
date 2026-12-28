@@ -48,7 +48,7 @@ final class AppSettings {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let keychain = Keychain()
     private static let key = "nebula.settings.v1"
-    static let tokenAccount = "huggingface-token"
+    nonisolated static let tokenAccount = "huggingface-token"
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults

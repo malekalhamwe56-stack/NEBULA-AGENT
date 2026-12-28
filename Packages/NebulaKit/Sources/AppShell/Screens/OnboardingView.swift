@@ -4,7 +4,7 @@ import ModelRuntime
 import SwiftUI
 
 struct OnboardingView: View {
-    @Bindable var app: AppModel
+    let app: AppModel
     @State private var page = 0
     @Environment(\.strings) private var t
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -50,15 +50,16 @@ struct OnboardingView: View {
     }
 
     private var welcome: some View {
-        VStack(spacing: Space.l) {
+        @Bindable var settings = app.settings
+        return VStack(spacing: Space.l) {
             heading("onboarding.welcome.title", "onboarding.welcome.text")
-            Picker(t("settings.language"), selection: $app.settings.values.language) {
+            Picker(t("settings.language"), selection: $settings.values.language) {
                 Text("العربية").tag(AppLanguage.arabic)
                 Text("English").tag(AppLanguage.english)
                 Text(t("settings.language.system")).tag(AppLanguage.system)
             }
             .pickerStyle(.segmented)
-            .onChange(of: app.settings.values.language) { _, language in app.settings.values.voiceLanguage = language.resolved }
+            .onChange(of: settings.values.language) { _, language in settings.values.voiceLanguage = language.resolved }
         }
     }
 
