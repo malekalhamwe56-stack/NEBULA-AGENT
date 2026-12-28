@@ -98,12 +98,19 @@ public final class BrowserWorkspace: NSObject {
     public func close(_ id: UUID) {
         guard let index = tabs.firstIndex(where: { $0.id == id }) else { return }
         let tab = tabs.remove(at: index)
-        tab.finishLoading(.failure(CancellationError()))
+        // Not a cancellation: that would stop the whole task instead of this one page.
+        tab.finishLoading(.failure(AgentFailure(.notFound, "The tab was closed")))
         tab.webView.stopLoading()
         if selectedID == id { selectedID = tabs.indices.contains(index) ? tabs[index].id : tabs.last?.id }
     }
 
-    public func clearSources() { sources = [] }
+    /// A tab of its own for one agent step, so pages that load at the same time do not replace each
+    /// other. The oldest tabs make room.
+    public func agentTab() -> BrowserTab {
+        if let selected, selected.webView.url == nil, !selected.webView.isLoading, selected.waiter == nil { return selected }
+        while tabs.count >= 8, let oldest = tabs.first(where: { $0.waiter == nil && $0.id != selectedID }) { close(oldest.id) }
+        return newTab()
+    }
 
     // MARK: Agent work
 
@@ -112,7 +119,7 @@ public final class BrowserWorkspace: NSObject {
     public func open(_ url: URL, in tab: BrowserTab? = nil, timeout: TimeInterval = 25) async throws -> BrowserTab {
         guard ["http", "https"].contains(url.scheme?.lowercased()) else { throw AgentFailure(.invalidInput, "Only web addresses can be opened") }
         let tab = tab ?? selected ?? newTab()
-        tab.finishLoading(.failure(CancellationError()))
+        tab.finishLoading(.failure(AgentFailure(.network, "Another page was opened in this tab")))
         let deadline = Task {
             try await Task.sleep(for: .seconds(timeout))
             // Some pages never stop loading. What is there by now is good enough to read.
@@ -140,11 +147,11 @@ public final class BrowserWorkspace: NSObject {
         return page
     }
 
-    public func search(_ query: String) async throws -> [PageLink] {
+    public func search(_ query: String, in tab: BrowserTab? = nil) async throws -> [PageLink] {
         var components = URLComponents(string: "https://html.duckduckgo.com/html/")
         components?.queryItems = [URLQueryItem(name: "q", value: query)]
         guard let url = components?.url else { throw AgentFailure(.invalidInput, "The search text is not valid") }
-        let page = try await extract(open(url))
+        let page = try await extract(open(url, in: tab))
         sources.removeAll { $0.url == page.url }
         guard !page.needsPerson else { throw Self.personNeeded }
         let results = SearchResults.parse(page)

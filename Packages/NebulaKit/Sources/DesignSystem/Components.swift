@@ -99,7 +99,7 @@ public struct StatusPill: View {
         Label(text, systemImage: symbol)
             .font(.nebulaCaption)
             .foregroundStyle(tint)
-            .lineLimit(1)
+            .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, Space.m)
             .padding(.vertical, 6)
             .background(tint.opacity(0.12), in: .capsule)
@@ -156,7 +156,7 @@ public struct FlowLayout: Layout {
     public func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         for row in arrange(subviews, width: bounds.width) {
             for (index, x) in row.items {
-                let size = subviews[index].sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
+                let size = Self.size(subviews[index], width: bounds.width)
                 subviews[index].place(at: CGPoint(x: bounds.minX + x, y: bounds.minY + row.y), proposal: ProposedViewSize(size))
             }
         }
@@ -169,10 +169,16 @@ public struct FlowLayout: Layout {
         var height: CGFloat = 0
     }
 
+    /// Whole points, because a width that is a fraction too small cuts off the last word.
+    private static func size(_ view: LayoutSubview, width: CGFloat) -> CGSize {
+        let ideal = view.sizeThatFits(ProposedViewSize(width: width, height: nil))
+        return CGSize(width: min(width, ideal.width.rounded(.up) + 1), height: ideal.height.rounded(.up))
+    }
+
     private func arrange(_ subviews: Subviews, width: CGFloat) -> [Row] {
         var rows = [Row()]
         for index in subviews.indices {
-            let size = subviews[index].sizeThatFits(ProposedViewSize(width: width, height: nil))
+            let size = Self.size(subviews[index], width: width)
             if let last = rows.last, !last.items.isEmpty, last.width + spacing + size.width > width {
                 rows.append(Row(y: last.y + last.height + spacing))
             }

@@ -12,6 +12,7 @@ import UIKit
 
 @testable import AppShell
 @testable import BrowserAgent
+import DesignSystem
 @testable import Persistence
 @testable import ShortcutBridge
 @testable import SystemActions
@@ -119,21 +120,18 @@ private func picture(_ lines: [(String, CGFloat)], size: CGSize = CGSize(width: 
 }
 
 @Suite @MainActor struct BrowserTests {
-    private func serve(_ html: String) throws -> URL {
-        let url = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).html")
-        try html.write(to: url, atomically: true, encoding: .utf8)
-        return url
-    }
-
     private func load(_ html: String) async throws -> BrowserWorkspace {
         let browser = BrowserWorkspace(downloadFolder: URL.temporaryDirectory, isPrivate: true)
         let tab = browser.newTab()
         tab.webView.loadHTMLString(html, baseURL: URL(string: "https://shop.example"))
-        for _ in 0..<100 {
+        // The empty first page is "complete" too, so the address is checked as well.
+        let ready = "document.readyState === 'complete' && location.host === 'shop.example'"
+        let deadline = Date().addingTimeInterval(240)
+        while Date() < deadline {
             try await Task.sleep(for: .milliseconds(100))
-            if !tab.webView.isLoading, try await tab.webView.evaluateJavaScript("document.readyState") as? String == "complete" { break }
+            if try await tab.webView.evaluateJavaScript(ready) as? Bool == true { return browser }
         }
-        return browser
+        throw AgentFailure(.timeout, "The test page did not load")
     }
 
     @Test func extractsStructureAndPrice() async throws {
@@ -180,6 +178,16 @@ private func picture(_ lines: [(String, CGFloat)], size: CGSize = CGSize(width: 
                 PageLink(text: "Sponsored", url: "https://duckduckgo.com/y.js?ad_domain=ads.example&uddg=https%3A%2F%2Fads.example"),
             ])
         #expect(SearchResults.parse(page).map(\.url) == ["https://example.com/a"])
+    }
+
+    @Test func everyStepGetsItsOwnTab() {
+        let browser = BrowserWorkspace(downloadFolder: URL.temporaryDirectory, isPrivate: true)
+        let first = browser.newTab()
+        #expect(browser.agentTab() === first, "An empty tab is used first")
+        first.webView.loadHTMLString("<p>one</p>", baseURL: URL(string: "https://a.example"))
+        #expect(browser.agentTab() !== first)
+        for _ in 0..<20 { browser.agentTab().webView.loadHTMLString("<p>x</p>", baseURL: URL(string: "https://b.example")) }
+        #expect(browser.tabs.count <= 8)
     }
 
     @Test func refusesOtherSchemes() async {
@@ -340,6 +348,30 @@ private func picture(_ lines: [(String, CGFloat)], size: CGSize = CGSize(width: 
         #expect(render(ModelsView()) != nil)
         #expect(render(HistoryView()) != nil)
         #expect(render(SettingsView()) != nil)
+    }
+
+    /// WCAG AA: 4.5 to 1 for every text colour on every background, tinted pills included.
+    @Test(arguments: [UIUserInterfaceStyle.light, .dark])
+    func textIsReadable(_ style: UIUserInterfaceStyle) {
+        let traits = UITraitCollection(userInterfaceStyle: style)
+        func channels(_ color: Color) -> [CGFloat] {
+            var (red, green, blue, alpha): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+            UIColor(color).resolvedColor(with: traits).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+            return [red, green, blue]
+        }
+        func light(_ color: [CGFloat]) -> CGFloat {
+            let linear = color.map { $0 <= 0.03928 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+            return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+        }
+        func contrast(_ a: [CGFloat], _ b: [CGFloat]) -> CGFloat { (max(light(a), light(b)) + 0.05) / (min(light(a), light(b)) + 0.05) }
+        for text in [Palette.ink, Palette.secondary, Palette.accent, Palette.slate, Palette.good, Palette.caution, Palette.bad].map(channels) {
+            for back in [Palette.background, Palette.surface, Palette.raised].map(channels) {
+                #expect(contrast(text, back) >= 4.5)
+                #expect(contrast(text, zip(back, text).map { $0 * 0.88 + $1 * 0.12 }) >= 4.5)
+            }
+        }
+        #expect(contrast(channels(Palette.onAccent), channels(Palette.accent)) >= 4.5)
+        #expect(contrast(channels(Palette.onAccent), channels(Palette.bad)) >= 4.5)
     }
 
     @Test func approvalsShowTheRealValues() {

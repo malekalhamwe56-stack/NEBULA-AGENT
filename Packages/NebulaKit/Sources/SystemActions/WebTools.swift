@@ -30,7 +30,7 @@ enum WebTools {
                     SchemaField("count", .integer(nil), "Number of results"),
                 ]), permissions: [.network], risk: .readOnly, timeout: 40, verification: .outputCheck)
         ) { input, _ in
-            let results = try await browser.search(input.required("query"))
+            let results = try await browser.search(input.required("query"), in: browser.agentTab())
             return ToolOutput(
                 [
                     "results": .array(results.map { ["text": .string($0.text), "url": .string($0.url)] }),
@@ -45,7 +45,7 @@ enum WebTools {
                 verification: .outputCheck)
         ) { input, _ in
             guard let url = URL(string: try input.required("url")) else { throw AgentFailure(.invalidInput, "The address is not valid") }
-            return try await output(browser.extract(browser.open(url)))
+            return try await output(browser.extract(browser.open(url, in: browser.agentTab())))
         }
 
         let extract = NativeTool(

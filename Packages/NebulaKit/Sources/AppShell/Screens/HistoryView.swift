@@ -61,7 +61,7 @@ struct HistoryView: View {
                     } label: {
                         Card(padding: Space.m) {
                             VStack(alignment: .leading, spacing: Space.xs) {
-                                Text(conversation.title).font(.nebulaCallout).foregroundStyle(Palette.ink).lineLimit(2)
+                                Text(conversation.title).font(.nebulaCallout).foregroundStyle(Palette.ink).lineLimit(4)
                                 Text(conversation.updatedAt.formatted(.relative(presentation: .named).locale(t.locale))).font(.nebulaCaption).foregroundStyle(Palette.secondary)
                             }
                         }

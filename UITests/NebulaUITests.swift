@@ -41,7 +41,9 @@ final class NebulaUITests: XCTestCase {
         snap("reminder-en")
         say("actually make it Friday", in: app, withKeyboard: true)
         expectText("Friday", in: app)
-        app.buttons.containing(NSPredicate(format: "label CONTAINS 'Done and proven'")).firstMatch.tap()
+        let finished = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Done and proven'"))
+        XCTAssertEqual(finished.count, 2, "The reminder and its correction")
+        finished.element(boundBy: finished.count - 1).tap()
         expectText("Change a reminder", in: app)
         snap("task-en")
     }
@@ -68,22 +70,35 @@ final class NebulaUITests: XCTestCase {
         expectText("You didn't allow this action", in: app)
     }
 
+    /// Uses the real internet: the agent opens the page in its own browser, reads it and names its source.
+    func testOpensAndReadsARealWebPage() {
+        let app = launch()
+        say("open example.com", in: app)
+        expectText("Example Domain", in: app, timeout: 90)
+        snap("web-en")
+    }
+
     func testLimitsAreExplained() {
         let app = launch()
         say("turn off wifi", in: app)
         expectText("iOS doesn't let apps switch Wi-Fi", in: app)
         expectText("Make a shortcut", in: app)
+        // Apple's model has no Arabic, so without a downloaded model the app must say so, in Arabic.
         app.buttons["New conversation"].tap()
-        say("why is the sky blue?", in: app)
-        expectText("This needs a language model", in: app)
-        snap("needs-model-en")
+        say("ليش السما زرقا؟", in: app)
+        expectText("هذا الطلب يحتاج نموذجًا لغويًا", in: app)
+        snap("needs-model")
     }
 
-    /// Apple's own audit: clipped text, weak contrast, small buttons and elements without a name.
+    /// Apple's own audit: clipped text, small buttons and elements without a name.
     private func audit(_ app: XCUIApplication, _ screen: String) -> [String] {
         var found: [String] = []
         do {
-            try app.performAccessibilityAudit(for: [.contrast, .hitRegion, .textClipped, .sufficientElementDescription]) { issue in
+            // Contrast is measured from the palette in InterfaceTests: here text that has scrolled under the
+            // glass tab bar would be reported too.
+            try app.performAccessibilityAudit(for: [.hitRegion, .textClipped, .sufficientElementDescription]) { issue in
+                // A one-line address field scrolls sideways, like Safari's.
+                if issue.auditType == .textClipped, issue.element?.elementType == .textField { return true }
                 let element = issue.element.map { "\($0.elementType.rawValue) “\($0.label)” \($0.frame)" } ?? "unknown element"
                 found.append("AUDIT \(screen): \(issue.compactDescription) — \(element)")
                 return true

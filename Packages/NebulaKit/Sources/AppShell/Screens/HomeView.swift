@@ -56,6 +56,8 @@ private struct StatusLine: View {
                 Text(modelName).lineLimit(1).foregroundStyle(Palette.ink)
             }
             .font(.nebulaCaption)
+            .frame(minHeight: 44)
+            .contentShape(.rect)
         }
         .accessibilityLabel("\(t("home.model")): \(modelName). \(t(app.isOnline ? "online" : "offline"))")
     }
@@ -123,13 +125,20 @@ private struct StartView: View {
     private var suggestions: some View {
         FlowLayout {
             ForEach(1...4, id: \.self) { index in
-                Button(t("suggestion.\(index)")) { app.session.send(t("suggestion.\(index)")) }
-                    .font(.nebulaCallout)
-                    .foregroundStyle(Palette.ink)
-                    .padding(.horizontal, Space.l)
-                    .frame(minHeight: 44)
-                    .background(Palette.surface, in: .capsule)
-                    .overlay { Capsule().strokeBorder(Palette.line, lineWidth: 0.5) }
+                Button { app.session.send(t("suggestion.\(index)")) } label: {
+                    // The padding belongs to the label, so the whole capsule reacts to a finger.
+                    Text(t("suggestion.\(index)"))
+                        .font(.nebulaCallout)
+                        .foregroundStyle(Palette.ink)
+                        .multilineTextAlignment(.leading)
+                        .padding(.horizontal, Space.l)
+                        .padding(.vertical, Space.s)
+                        .frame(minHeight: 44)
+                        .background(Palette.surface, in: .capsule)
+                        .overlay { Capsule().strokeBorder(Palette.line, lineWidth: 0.5) }
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
             }
         }
     }
@@ -207,7 +216,7 @@ struct TaskRow: View {
                 HStack(spacing: Space.m) {
                     PhaseSymbol(phase: task.phase)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(task.goal.command).font(.nebulaCallout).foregroundStyle(Palette.ink).lineLimit(2)
+                        Text(task.goal.command).font(.nebulaCallout).foregroundStyle(Palette.ink).lineLimit(4)
                         Text(detail).font(.nebulaCaption).foregroundStyle(Palette.secondary)
                     }
                     Spacer(minLength: 0)

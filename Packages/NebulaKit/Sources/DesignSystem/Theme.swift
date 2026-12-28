@@ -11,7 +11,7 @@ public enum Palette {
     public static let line = dynamic(light: 0xE2DCD2, dark: 0x28323A)
     public static let ink = dynamic(light: 0x1B1F22, dark: 0xF1EDE6)
     public static let secondary = dynamic(light: 0x5C625F, dark: 0xA3ACB0)
-    public static let accent = dynamic(light: 0x9C4F24, dark: 0xE39A6A)
+    public static let accent = dynamic(light: 0x93481F, dark: 0xE39A6A)
     /// Text and symbols on top of the accent.
     public static let onAccent = dynamic(light: 0xFFFFFF, dark: 0x1A0F08)
     public static let slate = dynamic(light: 0x3F6472, dark: 0x8FB4C2)
