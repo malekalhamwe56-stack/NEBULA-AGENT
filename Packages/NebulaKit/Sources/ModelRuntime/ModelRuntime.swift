@@ -203,6 +203,8 @@ public actor ModelRuntime {
                     continuation.yield(.finished(tokens: prompt + generated))
                 }
             }
+            // A cancelled stream simply ends. Without this check half an answer would pass for a whole one.
+            try Task.checkCancellation()
             continuation.finish()
         } catch {
             continuation.finish(throwing: isInterrupted ? AgentFailure(.resourceExhausted, "iOS needed the memory or the app left the screen") : error)

@@ -44,6 +44,7 @@ private struct SystemModel: LoadedModel {
                     if !fresh.isEmpty { continuation.yield(.text(fresh)) }
                     sent = snapshot.content
                 }
+                try Task.checkCancellation()
                 // Apple reports no token counts here, so this is an estimate of four characters per token.
                 let tokens = max(1, sent.count / 4)
                 let seconds = max(0.001, Date().timeIntervalSince(started))

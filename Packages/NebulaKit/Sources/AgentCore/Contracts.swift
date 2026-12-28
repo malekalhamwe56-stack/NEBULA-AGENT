@@ -130,6 +130,7 @@ extension TextGenerating {
             case .finished(let count): tokens = count
             }
         }
+        try Task.checkCancellation()
         return (text, tokens)
     }
 }

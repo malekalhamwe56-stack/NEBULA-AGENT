@@ -100,6 +100,7 @@ private actor MLXModel: LoadedModel {
                         break
                     }
                 }
+                try Task.checkCancellation()
                 self.remember(request, answer: answer)
                 continuation.finish()
             } catch {

@@ -246,6 +246,7 @@ final class AgentSession {
             conversation.messages[index].text += piece
             if speaks { for sentence in chunker.append(piece) { voice.speak(sentence) } }
         }
+        try Task.checkCancellation()
         if speaks {
             if let rest = chunker.finish() { voice.speak(rest) }
             voice.finishSpeaking()
