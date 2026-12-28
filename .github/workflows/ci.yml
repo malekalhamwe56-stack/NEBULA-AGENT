@@ -16,11 +16,17 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# One job on purpose: Mac runners are scarce, and one machine is easier to get than three.
+# One job per system on purpose: Mac runners are scarce, and one machine is easier to get than three.
 jobs:
   check:
-    name: Tests, app and release build
-    runs-on: xcode-27
+    name: Tests, app and release build (${{ matrix.system }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: iOS 26, runner: macos-26 }
+          - { system: iOS 27, runner: xcode-27 }
     timeout-minutes: 120
     env:
       FLAGS: -skipMacroValidation -skipPackagePluginValidation -IDEBuildingContinueBuildingAfterErrors=YES COMPILER_INDEX_STORE_ENABLE=NO
@@ -72,7 +78,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.runner }}
           path: /tmp/shots
           if-no-files-found: ignore
 
@@ -89,7 +95,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Nebula-unsigned
+          name: Nebula-unsigned-${{ matrix.runner }}
           path: /tmp/out/Nebula-unsigned.ipa
           if-no-files-found: ignore
 
