@@ -20,12 +20,13 @@ final class NebulaUITests: XCTestCase {
         add(attachment)
     }
 
-    private func say(_ text: String, in app: XCUIApplication, send: String) {
-        let field = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
+    /// Sends with the round button, or with the Send key of the keyboard.
+    private func say(_ text: String, in app: XCUIApplication, withKeyboard: Bool = false) {
+        let field = app.descendants(matching: .any)["command"].firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 20))
         field.tap()
-        field.typeText(text)
-        app.buttons[send].firstMatch.tap()
+        field.typeText(withKeyboard ? text + "\n" : text)
+        if !withKeyboard { app.buttons["command.send"].tap() }
     }
 
     private func expectText(_ text: String, in app: XCUIApplication, timeout: TimeInterval = 25) {
@@ -35,10 +36,10 @@ final class NebulaUITests: XCTestCase {
 
     func testReminderIsCreatedProvenAndCorrected() {
         let app = launch()
-        say("Remind me to pay the rent tomorrow at 5pm", in: app, send: "Send")
+        say("Remind me to pay the rent tomorrow at 5pm", in: app)
         expectText("Reminder saved: pay the rent", in: app)
         snap("reminder-en")
-        say("actually make it Friday", in: app, send: "Send")
+        say("actually make it Friday", in: app, withKeyboard: true)
         expectText("Friday", in: app)
         app.buttons.containing(NSPredicate(format: "label CONTAINS 'Done and proven'")).firstMatch.tap()
         expectText("Change a reminder", in: app)
@@ -48,7 +49,7 @@ final class NebulaUITests: XCTestCase {
     func testArabicCommandAndMirroredLayout() {
         let app = launch("arabic", appearance: "light")
         snap("home-ar-light")
-        say("ذكرني بكرا الساعة 6 المسا اشتري خبز", in: app, send: "إرسال")
+        say("ذكرني بكرا الساعة 6 المسا اشتري خبز", in: app)
         expectText("حُفظ التذكير", in: app)
         snap("reminder-ar")
         let tabs = app.tabBars.buttons
@@ -59,7 +60,7 @@ final class NebulaUITests: XCTestCase {
 
     func testRiskyActionWaitsForApproval() {
         let app = launch()
-        say("run shortcut Good Night", in: app, send: "Send")
+        say("run shortcut Good Night", in: app)
         XCTAssertTrue(app.buttons["Allow once"].waitForExistence(timeout: 20))
         expectText("Good Night", in: app)
         snap("approval-en")
@@ -69,24 +70,47 @@ final class NebulaUITests: XCTestCase {
 
     func testLimitsAreExplained() {
         let app = launch()
-        say("turn off wifi", in: app, send: "Send")
+        say("turn off wifi", in: app)
         expectText("iOS doesn't let apps switch Wi-Fi", in: app)
         expectText("Make a shortcut", in: app)
         app.buttons["New conversation"].tap()
-        say("why is the sky blue?", in: app, send: "Send")
+        say("why is the sky blue?", in: app)
         expectText("This needs a language model", in: app)
         snap("needs-model-en")
     }
 
-    func testEveryScreenOpens() {
+    /// Apple's own audit: clipped text, weak contrast, small buttons and elements without a name.
+    private func audit(_ app: XCUIApplication, _ screen: String) -> [String] {
+        var found: [String] = []
+        do {
+            try app.performAccessibilityAudit(for: [.contrast, .hitRegion, .textClipped, .sufficientElementDescription]) { issue in
+                let element = issue.element.map { "\($0.elementType.rawValue) “\($0.label)” \($0.frame)" } ?? "unknown element"
+                found.append("AUDIT \(screen): \(issue.compactDescription) — \(element)")
+                return true
+            }
+        } catch {
+            found.append("AUDIT \(screen): could not run, \(error)")
+        }
+        found.forEach { print($0) }
+        return found
+    }
+
+    func testEveryScreenOpensAndPassesTheAudit() {
+        continueAfterFailure = true
+        var issues: [String] = []
         for (language, appearance) in [("arabic", "dark"), ("english", "light")] {
             for tab in ["agent", "tasks", "workspace", "models", "settings"] {
                 let app = launch(language, appearance: appearance, tab: tab)
                 XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
                 sleep(2)
                 snap("\(tab)-\(language)-\(appearance)")
+                issues += audit(app, "\(tab)-\(language)-\(appearance)")
             }
         }
+        XCTAssertTrue(issues.isEmpty, "\(issues.count) audit findings, listed above")
+    }
+
+    func testOnboardingVoiceAndCapabilitiesOpen() {
         _ = launch("arabic", extra: ["-onboarding"])
         sleep(2)
         snap("onboarding-ar")

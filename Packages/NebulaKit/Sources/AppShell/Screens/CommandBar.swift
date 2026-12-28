@@ -35,6 +35,11 @@ struct CommandBar: View {
                     .focused($isFocused)
                     .submitLabel(.send)
                     .onSubmit(send)
+                    .onChange(of: session.draft) { old, new in
+                        // A field that grows treats Return as a new line, although its key says Send.
+                        if new.count == old.count + 1, new.hasSuffix("\n") { app.session.send(old) }
+                    }
+                    .accessibilityIdentifier("command")
                     .padding(.vertical, 11)
 
                 if session.isBusy {
@@ -84,6 +89,7 @@ struct CommandBar: View {
         }
         .contentTransition(.symbolEffect(.replace))
         .accessibilityLabel(t(label))
+        .accessibilityIdentifier("command.\(label)")
     }
 
     private func send() {

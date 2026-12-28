@@ -208,10 +208,10 @@ private func picture(_ lines: [(String, CGFloat)], size: CGSize = CGSize(width: 
 
     @Test func hearsSpeechOverNoise() {
         var detector = VoiceActivityDetector()
-        for _ in 0..<200 { #expect(!detector.feed(0.03), "A steady fan is not speech") }
-        #expect(!detector.feed(0.4), "One click is not speech")
-        #expect(!detector.feed(0.02))
-        #expect((0..<4).map { _ in detector.feed(0.4) } == [false, false, false, true])
+        func hears(_ levels: [Float]) -> [Bool] { levels.map { detector.feed($0) } }
+        #expect(!hears(Array(repeating: 0.03, count: 200)).contains(true), "A steady fan is not speech")
+        #expect(hears([0.4, 0.02]) == [false, false], "One click is not speech")
+        #expect(hears([0.4, 0.4, 0.4, 0.4]) == [false, false, false, true])
     }
 }
 
