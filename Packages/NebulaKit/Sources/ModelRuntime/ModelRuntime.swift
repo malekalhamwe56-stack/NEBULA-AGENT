@@ -70,6 +70,8 @@ public actor ModelRuntime {
     private var queue: [CheckedContinuation<Void, Never>] = []
     private var idleTask: Task<Void, Never>?
     private var generation: Task<Void, Never>?
+    /// Set when the system, not the person, stops an answer. A task may then try again later.
+    private var isInterrupted = false
     public private(set) var status = Status()
 
     public init(
@@ -122,7 +124,12 @@ public actor ModelRuntime {
     /// Frees the model. During a memory warning a running answer is stopped first: losing an answer
     /// is better than iOS ending the app.
     public func unload(stoppingGeneration: Bool) async {
-        if stoppingGeneration { generation?.cancel() } else if isBusy { return }
+        if stoppingGeneration {
+            isInterrupted = generation != nil
+            generation?.cancel()
+        } else if isBusy {
+            return
+        }
         await acquire()
         await dropResident()
         release()
@@ -198,11 +205,12 @@ public actor ModelRuntime {
             }
             continuation.finish()
         } catch {
-            continuation.finish(throwing: error)
+            continuation.finish(throwing: isInterrupted ? AgentFailure(.resourceExhausted, "iOS needed the memory or the app left the screen") : error)
         }
     }
 
     private func finishGeneration() {
+        isInterrupted = false
         status.isGenerating = false
         generation = nil
         release()

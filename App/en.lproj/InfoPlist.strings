@@ -1,0 +1,6 @@
+"NSCalendarsFullAccessUsageDescription" = "Nebula reads your calendar and adds events when you ask it to.";
+"NSRemindersFullAccessUsageDescription" = "Nebula shows your reminders and adds new ones when you ask it to.";
+"NSContactsUsageDescription" = "Nebula finds the number or address of the person you name.";
+"NSMicrophoneUsageDescription" = "Nebula listens only while you talk to it and the screen shows that it is listening.";
+"NSSpeechRecognitionUsageDescription" = "Nebula turns what you say into text. It uses Apple's servers only if you allow that in the app.";
+"CFBundleDisplayName" = "Nebula";

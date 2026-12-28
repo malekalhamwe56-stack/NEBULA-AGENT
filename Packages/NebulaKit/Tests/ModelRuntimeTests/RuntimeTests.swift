@@ -158,10 +158,16 @@ private func model(_ id: String, _ tier: ModelTier = .fast, bytes: Int64 = 1_000
         let backend = MockBackend(answer: String(repeating: "word ", count: 500), tokenDelay: 2_000_000)
         let (runtime, _) = makeRuntime(backend)
         let stream = try await runtime.generate(request, with: model("test/a"))
-        async let text = try? collect(stream)
+        async let outcome: Result<String, any Error> = {
+            do { return .success(try await collect(stream)) } catch { return .failure(error) }
+        }()
         try await Task.sleep(nanoseconds: 30_000_000)
         await runtime.unload(stoppingGeneration: true)
-        _ = await text
+        guard case .failure(let error) = await outcome else {
+            Issue.record("The answer should have been interrupted")
+            return
+        }
+        #expect((error as? AgentFailure)?.kind == .resourceExhausted, "An interruption is not a cancellation, so a task may retry")
         #expect(await runtime.status.loadedModelID == nil)
         #expect(backend.events.all.last == "unload test/a")
     }

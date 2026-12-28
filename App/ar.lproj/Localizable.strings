@@ -1,0 +1,14 @@
+"Ask Nebula" = "اسأل نيبولا";
+"Opens Nebula and carries out a command." = "يفتح نيبولا وينفّذ أمرًا.";
+"Command" = "الأمر";
+"What should I do?" = "ماذا تريد أن أفعل؟";
+"Ask Nebula to ${command}" = "اطلب من نيبولا ${command}";
+"Run a Nebula workflow" = "تشغيل روتين نيبولا";
+"Opens Nebula and runs a workflow you saved." = "يفتح نيبولا ويشغّل روتينًا حفظته.";
+"Workflow" = "الروتين";
+"Run ${workflow}" = "تشغيل ${workflow}";
+"Talk to Nebula" = "التحدث إلى نيبولا";
+"Opens Nebula, ready to listen." = "يفتح نيبولا جاهزًا للاستماع.";
+"Talk" = "تحدث";
+"Ask" = "اسأل";
+"Run workflow" = "تشغيل روتين";

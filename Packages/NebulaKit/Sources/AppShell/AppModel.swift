@@ -33,6 +33,7 @@ public final class AppModel {
     /// Set when a module could not start. The app says so instead of failing quietly.
     private(set) var startupProblem: String?
     var selectedTab = AppTab.agent
+    var showsVoice = false
 
     @ObservationIgnored let registry: ToolRegistry
     @ObservationIgnored let permissions = SystemPermissions()
@@ -50,10 +51,14 @@ public final class AppModel {
     @ObservationIgnored private let network = NWPathMonitor()
     @ObservationIgnored private var memoryObserver: (any NSObjectProtocol)?
     @ObservationIgnored private let reachability = Reachability()
+    @ObservationIgnored private var startup: Task<Void, Never>?
 
     /// `backends` are the engines the app target links, such as MLX.
     public init(backends: [any InferenceBackend]) {
         let settings = AppSettings()
+        #if DEBUG
+        LaunchOptions.current.apply(to: settings)
+        #endif
         var problem: String?
         let store: any DocumentStore
         do {
@@ -110,10 +115,19 @@ public final class AppModel {
             voice: voice, settings: settings)
         startupProblem = problem
         route.handler = { [weak models] in models?.lastRoute = $0 }
+        #if DEBUG
+        selectedTab = LaunchOptions.current.tab
+        showsVoice = LaunchOptions.current.opensVoice
+        #endif
     }
 
-    /// Called once from the root view.
+    /// Safe to call from the first window and from an App Intent; the work happens once.
     func start() async {
+        if startup == nil { startup = Task { await setUp() } }
+        await startup?.value
+    }
+
+    private func setUp() async {
         do {
             try await BuiltInSkills.register(
                 in: registry,
@@ -176,10 +190,29 @@ public final class AppModel {
         }
     }
 
+    // MARK: App Intents
+
+    public func runFromIntent(_ command: String) {
+        selectedTab = .agent
+        Task {
+            await start()
+            session.send(command)
+        }
+    }
+
+    public func openVoiceFromIntent() {
+        selectedTab = .agent
+        showsVoice = true
+    }
+
+    public func enabledWorkflows() async -> [(id: UUID, name: String, trigger: String)] {
+        ((try? await workflows.all()) ?? []).filter(\.isEnabled).map { ($0.id, $0.name, $0.triggers.first ?? $0.name) }
+    }
+
     public func backgroundDownloadsFinished(_ completion: @escaping @Sendable () -> Void) { transport.setBackgroundCompletion(completion) }
 }
 
-enum AppTab: Hashable { case agent, tasks, workspace, models, settings }
+enum AppTab: String, Hashable { case agent, tasks, workspace, models, settings }
 
 @MainActor
 private final class BackgroundToken {
@@ -198,6 +231,42 @@ private final class Reachability: @unchecked Sendable {
     var isOnline: Bool { lock.withLock { value } }
     func set(_ online: Bool) { lock.withLock { value = online } }
 }
+
+#if DEBUG
+/// Fixed starting points for interface tests and screenshots. Not compiled into release builds.
+struct LaunchOptions {
+    static let current = LaunchOptions(CommandLine.arguments)
+    private(set) var tab = AppTab.agent
+    private(set) var opensVoice = false
+    private var language: AppLanguage?
+    private var appearance: Appearance?
+    private var isTest = false
+    private var showsOnboarding = false
+
+    init(_ arguments: [String]) {
+        func value(_ name: String) -> String? {
+            arguments.firstIndex(of: name).flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil }
+        }
+        isTest = arguments.contains("-ui-test")
+        showsOnboarding = arguments.contains("-onboarding")
+        opensVoice = arguments.contains("-voice")
+        language = value("-language").flatMap(AppLanguage.init)
+        appearance = value("-appearance").flatMap(Appearance.init)
+        tab = value("-tab").flatMap(AppTab.init) ?? .agent
+    }
+
+    @MainActor
+    func apply(to settings: AppSettings) {
+        guard isTest else { return }
+        var values = AppSettings.Values()
+        values.language = language ?? .english
+        values.voiceLanguage = values.language.resolved
+        values.appearance = appearance ?? .dark
+        values.hasFinishedOnboarding = !showsOnboarding
+        settings.values = values
+    }
+}
+#endif
 
 /// Carries routing decisions from the runtime to the screen.
 private final class RouteRelay: @unchecked Sendable {

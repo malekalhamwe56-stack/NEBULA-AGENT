@@ -1,0 +1,14 @@
+"Ask Nebula" = "Ask Nebula";
+"Opens Nebula and carries out a command." = "Opens Nebula and carries out a command.";
+"Command" = "Command";
+"What should I do?" = "What should I do?";
+"Ask Nebula to ${command}" = "Ask Nebula to ${command}";
+"Run a Nebula workflow" = "Run a Nebula workflow";
+"Opens Nebula and runs a workflow you saved." = "Opens Nebula and runs a workflow you saved.";
+"Workflow" = "Workflow";
+"Run ${workflow}" = "Run ${workflow}";
+"Talk to Nebula" = "Talk to Nebula";
+"Opens Nebula, ready to listen." = "Opens Nebula, ready to listen.";
+"Talk" = "Talk";
+"Ask" = "Ask";
+"Run workflow" = "Run workflow";

@@ -1,0 +1,6 @@
+"NSCalendarsFullAccessUsageDescription" = "يقرأ نيبولا تقويمك ويضيف المواعيد عندما تطلب ذلك.";
+"NSRemindersFullAccessUsageDescription" = "يعرض نيبولا تذكيراتك ويضيف تذكيرات جديدة عندما تطلب ذلك.";
+"NSContactsUsageDescription" = "يبحث نيبولا عن رقم أو عنوان الشخص الذي تذكره.";
+"NSMicrophoneUsageDescription" = "يستمع نيبولا فقط أثناء حديثك إليه وعندما تُظهر الشاشة أنه يستمع.";
+"NSSpeechRecognitionUsageDescription" = "يحوّل نيبولا كلامك إلى نص، ولا يستخدم خوادم Apple إلا إذا سمحت بذلك في التطبيق.";
+"CFBundleDisplayName" = "نيبولا";
