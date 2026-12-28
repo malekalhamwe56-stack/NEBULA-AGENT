@@ -86,10 +86,11 @@ public final class AppModel {
         let approvals = ApprovalCenter()
         let presenter = SystemPresenter()
         let checkpoints = CheckpointStore(store)
+        let ledger = LedgerStore(store)
         let reachability = Reachability()
         let engine = TaskEngine(
             .init(
-                tools: registry, permissions: SystemPermissions(), approvals: approvals, ledger: LedgerStore(store), checkpoints: checkpoints,
+                tools: registry, permissions: SystemPermissions(), approvals: approvals, ledger: ledger, checkpoints: checkpoints,
                 planner: ModelPlanner(generator: generator), metrics: metrics, confirmsReversible: { await settings.values.confirmsReversible }))
         let voice = VoiceEngine()
 
@@ -112,7 +113,7 @@ public final class AppModel {
         session = AgentSession(
             orchestrator: Orchestrator(
                 tools: registry, generator: generator, memory: memory, workflows: workflows, isOnline: { reachability.isOnline }),
-            engine: engine, checkpoints: checkpoints, conversations: ConversationStore(store: store), generator: generator, approvals: approvals,
+            engine: engine, checkpoints: checkpoints, ledger: ledger, conversations: ConversationStore(store: store), generator: generator, approvals: approvals,
             voice: voice, settings: settings)
         startupProblem = problem
         route.handler = { [weak models] in models?.lastRoute = $0 }
@@ -129,6 +130,8 @@ public final class AppModel {
     }
 
     private func setUp() async {
+        // Copies of attached files from earlier launches are no longer needed.
+        try? FileManager.default.removeItem(at: URL.temporaryDirectory.appending(path: "Attachments"))
         do {
             try await BuiltInSkills.register(
                 in: registry,

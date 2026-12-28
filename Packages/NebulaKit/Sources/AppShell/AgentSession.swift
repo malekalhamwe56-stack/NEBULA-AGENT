@@ -35,6 +35,7 @@ final class AgentSession {
     @ObservationIgnored private let orchestrator: Orchestrator
     @ObservationIgnored private let engine: TaskEngine
     @ObservationIgnored private let checkpoints: CheckpointStore
+    @ObservationIgnored private let ledger: LedgerStore
     @ObservationIgnored private let conversations: ConversationStore
     @ObservationIgnored private let generator: RoutedGenerator
     @ObservationIgnored private let approvals: ApprovalCenter
@@ -46,12 +47,13 @@ final class AgentSession {
     @ObservationIgnored private var openQuestion: String?
 
     init(
-        orchestrator: Orchestrator, engine: TaskEngine, checkpoints: CheckpointStore, conversations: ConversationStore, generator: RoutedGenerator,
+        orchestrator: Orchestrator, engine: TaskEngine, checkpoints: CheckpointStore, ledger: LedgerStore, conversations: ConversationStore, generator: RoutedGenerator,
         approvals: ApprovalCenter, voice: VoiceEngine, settings: AppSettings
     ) {
         self.orchestrator = orchestrator
         self.engine = engine
         self.checkpoints = checkpoints
+        self.ledger = ledger
         self.conversations = conversations
         self.generator = generator
         self.approvals = approvals
@@ -104,6 +106,7 @@ final class AgentSession {
     func deleteTask(_ id: UUID) async {
         await engine.cancel(id)
         try? await checkpoints.delete(id)
+        try? await ledger.forget(task: id)
         tasks.removeAll { $0.id == id }
     }
 

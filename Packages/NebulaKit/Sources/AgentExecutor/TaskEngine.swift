@@ -241,8 +241,7 @@ public actor TaskEngine {
         let stepID = step.id
         return ToolContext(
             taskID: taskID, stepID: stepID,
-            // The step id is left out, so a new plan that repeats an action finds the one already done.
-            idempotencyKey: "\(taskID.uuidString)|\(step.toolID)|\(arguments.canonicalText)", language: record.goal.language.reply,
+            idempotencyKey: IdempotencyKey.make(task: record, toolID: step.toolID, arguments: arguments), language: record.goal.language.reply,
             report: { text in Task { await self.progress(taskID, stepID, text) } })
     }
 
@@ -477,6 +476,7 @@ public actor TaskEngine {
         do {
             try record.move(to: phase)
             live[id]?.record = record
+            if phase.isTerminal { try await deps.ledger.forget(task: id) }
         } catch {
             Log.error(.agent, "\(error)")
         }

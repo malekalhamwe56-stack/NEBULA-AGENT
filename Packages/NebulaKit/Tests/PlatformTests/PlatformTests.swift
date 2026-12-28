@@ -260,6 +260,8 @@ private func picture(_ lines: [(String, CGFloat)], size: CGSize = CGSize(width: 
         #expect(try await store.list("a").map { String(decoding: $0, as: UTF8.self) } == ["ONE", "two"])
         #expect(try await store.get("x' OR '1'='1", in: "b") != nil)
         try await store.delete("1", in: "a")
+        try await store.put(Data("3".utf8), id: "T1|x", in: "a", date: Date())
+        try await store.delete(prefix: "T1|", in: "a")
         try await store.deleteAll(in: "b")
         #expect(try await store.list("a").count == 1)
         #expect(try await store.list("b").isEmpty)

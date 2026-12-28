@@ -8,6 +8,7 @@ public protocol DocumentStore: Sendable {
     /// Newest first.
     func list(_ collection: String) async throws -> [Data]
     func delete(_ id: String, in collection: String) async throws
+    func delete(prefix: String, in collection: String) async throws
     func deleteAll(in collection: String) async throws
 }
 
@@ -27,6 +28,10 @@ public actor InMemoryStore: DocumentStore {
     }
 
     public func delete(_ id: String, in collection: String) { collections[collection]?[id] = nil }
+
+    public func delete(prefix: String, in collection: String) {
+        collections[collection] = collections[collection]?.filter { !$0.key.hasPrefix(prefix) }
+    }
 
     public func deleteAll(in collection: String) { collections[collection] = nil }
 }
@@ -55,6 +60,8 @@ public struct Repository<Record: Codable & Sendable>: Sendable {
     }
 
     public func delete(_ id: String) async throws { try await store.delete(id, in: collection) }
+
+    public func delete(prefix: String) async throws { try await store.delete(prefix: prefix, in: collection) }
 
     public func deleteAll() async throws { try await store.deleteAll(in: collection) }
 }
@@ -89,17 +96,26 @@ public struct CheckpointStore: CheckpointStoring {
 }
 
 public struct LedgerStore: IdempotencyLedger {
-    private let entries: Repository<LedgerEntry>
+    private let durable: Repository<LedgerEntry>
+    private let temporary: Repository<LedgerEntry>
 
     public init(_ store: any DocumentStore) {
-        entries = Repository(store, collection: "ledger")
+        durable = Repository(store, collection: "ledger")
+        temporary = Repository(InMemoryStore(), collection: "ledger")
     }
 
-    public func entry(for key: String) async throws -> LedgerEntry? { try await entries.load(key) }
+    private func entries(_ key: String) -> Repository<LedgerEntry> { IdempotencyKey.isPrivate(key) ? temporary : durable }
 
-    public func markStarted(_ key: String, at date: Date) async throws { try await entries.save(.started(date), id: key) }
+    public func entry(for key: String) async throws -> LedgerEntry? { try await entries(key).load(key) }
 
-    public func commit(_ key: String, output: ToolOutput) async throws { try await entries.save(.committed(output), id: key) }
+    public func markStarted(_ key: String, at date: Date) async throws { try await entries(key).save(.started(date), id: key) }
 
-    public func clear(_ key: String) async throws { try await entries.delete(key) }
+    public func commit(_ key: String, output: ToolOutput) async throws { try await entries(key).save(.committed(output), id: key) }
+
+    public func clear(_ key: String) async throws { try await entries(key).delete(key) }
+
+    public func forget(task: UUID) async throws {
+        try await durable.delete(prefix: IdempotencyKey.prefix(for: task, isPrivate: false))
+        try await temporary.delete(prefix: IdempotencyKey.prefix(for: task, isPrivate: true))
+    }
 }

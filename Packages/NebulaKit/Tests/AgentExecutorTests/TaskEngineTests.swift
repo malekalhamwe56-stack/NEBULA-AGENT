@@ -360,6 +360,27 @@ private struct FixedReplanner: Planning {
         #expect(tool.calls.count == 2)
     }
 
+    @Test func privateTasksLeaveNothingOnDisk() async throws {
+        let note = FakeTool(.fake("note", input: [SchemaField("body", .string, "b")], risk: .externalCommunication, timeout: 0.05, verification: .systemReport)) { _, _, _ in
+            try await Task.sleep(nanoseconds: 2_000_000_000)
+            return ok()
+        }
+        let bench = Bench([note])
+        let graph = try TaskGraph([TaskStep(id: "a", toolID: "note", arguments: ["body": "secret"])])
+        let hidden = AgentTaskRecord(goal: GoalSpec(command: "secret", language: .english), graph: graph, isPrivate: true)
+        // The unknown outcome keeps a ledger entry alive, which is where private text could leak.
+        #expect(await bench.engine.run(hidden).phase == .needsUser)
+        #expect(await bench.store.list("ledger").isEmpty)
+        #expect(await bench.store.list("tasks").isEmpty)
+        #expect(await bench.engine.run(hidden).failure?.kind == .uncertainOutcome, "It still protects against sending twice")
+    }
+
+    @Test func finishedTasksKeepNoLedger() async throws {
+        let bench = Bench([FakeTool(.fake("w", risk: .reversible)) { _, _, _ in ok() }])
+        #expect(await bench.engine.run(try record([TaskStep(id: "a", toolID: "w")])).phase == .succeeded)
+        #expect(await bench.store.list("ledger").isEmpty)
+    }
+
     @Test func aSecondRunOfTheSameTaskIsRefused() async throws {
         let tool = FakeTool(.fake("t")) { _, _, _ in ok() }
         let bench = Bench([tool])

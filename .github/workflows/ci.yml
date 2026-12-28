@@ -49,7 +49,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild test -scheme NebulaKit-Package -destination "id=$SIM" -derivedDataPath /tmp/kit $FLAGS CODE_SIGNING_ALLOWED=NO 2>&1 \
-            | tee /tmp/kit.log | grep -E "error:|✘|↳|Test run with|\*\* TEST" | sort -u | sed "s/.*error: /::error::&/"
+            | tee /tmp/kit.log | grep -E "error:|✘|↳|Test run with|\*\* TEST" | sort -u | sed 's/^.*error: .*$/::error::&/'
 
       - name: Build the app
         id: build
@@ -57,7 +57,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build-for-testing -project NebulaAgent.xcodeproj -scheme NebulaAgent -destination "id=$SIM" -derivedDataPath /tmp/app $FLAGS 2>&1 \
-            | tee /tmp/app.log | grep -E "error:|\*\* TEST BUILD" | sort -u | sed "s/.*error: /::error::&/"
+            | tee /tmp/app.log | grep -E "error:|\*\* TEST BUILD" | sort -u | sed 's/^.*error: .*$/::error::&/'
 
       - name: Interface tests with real Reminders and Calendar
         if: always() && steps.build.outcome == 'success'
@@ -69,7 +69,7 @@ jobs:
           ID=$(defaults read "$APP/Info" CFBundleIdentifier)
           for service in reminders calendar contacts; do xcrun simctl privacy "$SIM" grant "$service" "$ID"; done
           xcodebuild test-without-building -project NebulaAgent.xcodeproj -scheme NebulaAgent -destination "id=$SIM" -derivedDataPath /tmp/app \
-            -resultBundlePath /tmp/ui.xcresult 2>&1 | tee /tmp/ui.log | grep -E "error:|Test Case .*(passed|failed)|\*\* TEST" | sort -u | sed "s/.*error: /::error::&/"
+            -resultBundlePath /tmp/ui.xcresult 2>&1 | tee /tmp/ui.log | grep -E "error:|Test Case .*(passed|failed)|\*\* TEST" | sort -u | sed 's/^.*error: .*$/::error::&/'
 
       - name: Collect screenshots
         if: always() && steps.build.outcome == 'success'

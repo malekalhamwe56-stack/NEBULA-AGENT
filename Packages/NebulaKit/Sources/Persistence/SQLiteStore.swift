@@ -65,6 +65,10 @@ public actor SQLiteStore: DocumentStore {
         _ = try run("DELETE FROM records WHERE collection = ?1 AND id = ?2", [.text(collection), .text(id)])
     }
 
+    public func delete(prefix: String, in collection: String) throws {
+        _ = try run("DELETE FROM records WHERE collection = ?1 AND substr(id, 1, length(?2)) = ?2", [.text(collection), .text(prefix)])
+    }
+
     public func deleteAll(in collection: String) throws {
         _ = try run("DELETE FROM records WHERE collection = ?1", [.text(collection)])
     }

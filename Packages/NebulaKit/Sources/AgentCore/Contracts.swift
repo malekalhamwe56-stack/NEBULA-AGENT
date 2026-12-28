@@ -66,6 +66,21 @@ public protocol IdempotencyLedger: Sendable {
     func commit(_ key: String, output: ToolOutput) async throws
     /// Only for failures that are known to have had no effect.
     func clear(_ key: String) async throws
+    /// A finished task can never run again, so nothing about its actions is kept.
+    func forget(task: UUID) async throws
+}
+
+/// Names one action of one task. The step id is left out, so a new plan that repeats an action finds
+/// the one already done. Private tasks are marked, and stores keep them out of permanent storage.
+public enum IdempotencyKey {
+    static let privateMark = "private|"
+
+    public static func make(task: AgentTaskRecord, toolID: String, arguments: JSONValue) -> String {
+        "\(task.isPrivate ? privateMark : "")\(task.id.uuidString)|\(toolID)|\(arguments.canonicalText)"
+    }
+
+    public static func isPrivate(_ key: String) -> Bool { key.hasPrefix(privateMark) }
+    public static func prefix(for task: UUID, isPrivate: Bool) -> String { "\(isPrivate ? privateMark : "")\(task.uuidString)|" }
 }
 
 public struct ChatTurn: Hashable, Codable, Sendable {
