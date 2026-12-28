@@ -16,48 +16,45 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# One job on purpose: Mac runners are scarce, and one machine is easier to get than three.
 jobs:
-  tests:
-    name: Modules and tests
+  check:
+    name: Tests, app and release build
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 120
+    env:
+      FLAGS: -skipMacroValidation -skipPackagePluginValidation -IDEBuildingContinueBuildingAfterErrors=YES COMPILER_INDEX_STORE_ENABLE=NO
     steps:
       - uses: actions/checkout@v5
+
       - name: Texts are complete in Arabic and English
         run: python3 scripts/check-strings.py
-      - name: Prepare
+
+      - name: Prepare the simulator
         run: |
           xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
           SIM=$(xcrun simctl list devices available | grep -E "iPhone 1[78] Pro Max" | tail -1 | grep -oE "[0-9A-F-]{36}")
           echo "SIM=$SIM" >> "$GITHUB_ENV"
           xcrun simctl boot "$SIM" || true
-      - name: Build and test NebulaKit
+
+      - name: Module tests
+        id: modules
         working-directory: Packages/NebulaKit
         run: |
           set -o pipefail
-          xcodebuild test -scheme NebulaKit-Package -destination "id=$SIM" -derivedDataPath /tmp/kit \
-            -IDEBuildingContinueBuildingAfterErrors=YES COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/kit.log \
-            | grep -E "error:|warning: .*(unused|never|deprecated)|✘|Test run with|\*\* TEST" | sort -u
+          xcodebuild test -scheme NebulaKit-Package -destination "id=$SIM" -derivedDataPath /tmp/kit $FLAGS CODE_SIGNING_ALLOWED=NO 2>&1 \
+            | tee /tmp/kit.log | grep -E "error:|✘|↳|Test run with|\*\* TEST" | sort -u
 
-  app:
-    name: App on the simulator
-    runs-on: xcode-27
-    timeout-minutes: 75
-    steps:
-      - uses: actions/checkout@v5
-      - name: Prepare
-        run: |
-          xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
-          SIM=$(xcrun simctl list devices available | grep -E "iPhone 1[78] Pro Max" | tail -1 | grep -oE "[0-9A-F-]{36}")
-          echo "SIM=$SIM" >> "$GITHUB_ENV"
-          xcrun simctl boot "$SIM" || true
-      - name: Build
+      - name: Build the app
+        id: build
+        if: always()
         run: |
           set -o pipefail
-          xcodebuild build-for-testing -project NebulaAgent.xcodeproj -scheme NebulaAgent -destination "id=$SIM" -derivedDataPath /tmp/app \
-            -skipMacroValidation -skipPackagePluginValidation -IDEBuildingContinueBuildingAfterErrors=YES COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee /tmp/app.log \
-            | grep -E "error:|\*\* TEST BUILD" | sort -u
-      - name: Interface tests
+          xcodebuild build-for-testing -project NebulaAgent.xcodeproj -scheme NebulaAgent -destination "id=$SIM" -derivedDataPath /tmp/app $FLAGS 2>&1 \
+            | tee /tmp/app.log | grep -E "error:|\*\* TEST BUILD" | sort -u
+
+      - name: Interface tests with real Reminders and Calendar
+        if: always() && steps.build.outcome == 'success'
         run: |
           set -o pipefail
           xcrun simctl bootstatus "$SIM"
@@ -67,9 +64,11 @@ jobs:
           for service in reminders calendar contacts; do xcrun simctl privacy "$SIM" grant "$service" "$ID"; done
           xcodebuild test-without-building -project NebulaAgent.xcodeproj -scheme NebulaAgent -destination "id=$SIM" -derivedDataPath /tmp/app \
             -resultBundlePath /tmp/ui.xcresult 2>&1 | tee /tmp/ui.log | grep -E "error:|Test Case .*(passed|failed)|\*\* TEST" | sort -u
+
       - name: Collect screenshots
-        if: always()
+        if: always() && steps.build.outcome == 'success'
         run: xcrun xcresulttool export attachments --path /tmp/ui.xcresult --output-path /tmp/shots || true
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -77,43 +76,27 @@ jobs:
           path: /tmp/shots
           if-no-files-found: ignore
 
-  device:
-    name: Release build for iPhone
-    runs-on: xcode-27
-    timeout-minutes: 75
-    steps:
-      - uses: actions/checkout@v5
-      - name: Prepare
-        run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
-      - name: Build without signing
+      - name: Release build for iPhone, unsigned
+        if: always() && steps.build.outcome == 'success'
         run: |
           set -o pipefail
           xcodebuild build -project NebulaAgent.xcodeproj -scheme NebulaAgent -configuration Release -destination "generic/platform=iOS" \
-            -derivedDataPath /tmp/device -skipMacroValidation -skipPackagePluginValidation -IDEBuildingContinueBuildingAfterErrors=YES COMPILER_INDEX_STORE_ENABLE=NO \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/device.log | grep -E "error:|\*\* BUILD" | sort -u
-      - name: Package
-        run: |
+            -derivedDataPath /tmp/device $FLAGS CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/device.log | grep -E "error:|\*\* BUILD" | sort -u
           mkdir -p /tmp/out/Payload
           cp -R /tmp/device/Build/Products/Release-iphoneos/Nebula.app /tmp/out/Payload/
           cd /tmp/out && zip -qry Nebula-unsigned.ipa Payload && ls -la Nebula-unsigned.ipa
+
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: Nebula-unsigned
           path: /tmp/out/Nebula-unsigned.ipa
+          if-no-files-found: ignore
 
-  inference:
-    name: Real model on a Mac GPU
-    if: github.event_name == 'workflow_dispatch' && inputs.real_inference
-    runs-on: xcode-27
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v5
-      - name: Prepare
-        run: xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
-      - name: Download, verify, load and answer
+      - name: Download, verify and run a real model on the Mac GPU
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.real_inference
         working-directory: Packages/NebulaMLX
         run: |
           set -o pipefail
-          TEST_RUNNER_NEBULA_REAL_INFERENCE=1 xcodebuild test -scheme NebulaMLX -destination "platform=macOS" -derivedDataPath /tmp/mlx \
-            -skipMacroValidation -skipPackagePluginValidation -IDEBuildingContinueBuildingAfterErrors=YES COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/mlx.log \
-            | grep -E "error:|✘|REAL INFERENCE|Test run with|\*\* TEST|fatal" | sort -u
+          TEST_RUNNER_NEBULA_REAL_INFERENCE=1 xcodebuild test -scheme NebulaMLX -destination "platform=macOS" -derivedDataPath /tmp/mlx $FLAGS \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/mlx.log | grep -E "error:|✘|REAL INFERENCE|Test run with|\*\* TEST|fatal" | sort -u
