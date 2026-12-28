@@ -42,10 +42,14 @@ public struct DocumentReader: Sendable {
             let kind: NSAttributedString.DocumentType = url.pathExtension.lowercased() == "rtf" ? .rtf : .plain
             if let text = try? NSAttributedString(data: data, options: [.documentType: kind], documentAttributes: nil).string { return text }
         }
-        guard let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .utf16) ?? String(data: data, encoding: .windowsCP1256)
+        guard let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .utf16) ?? String(data: data, encoding: Self.windowsArabic)
         else { throw AgentFailure(.unsupported, "\(url.lastPathComponent) is not a text file or PDF") }
         return text
     }
+
+    /// Older Arabic text files from Windows.
+    private static let windowsArabic = String.Encoding(
+        rawValue: CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(CFStringEncodings.windowsArabic.rawValue)))
 
     private func readPDF(_ url: URL, _ progress: @Sendable (Int, Int) -> Void) async throws -> ExtractedDocument {
         guard let document = PDFDocument(url: url) else { throw AgentFailure(.invalidInput, "\(url.lastPathComponent) is damaged") }

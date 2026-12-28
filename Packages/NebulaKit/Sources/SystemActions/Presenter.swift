@@ -76,7 +76,8 @@ public final class SystemPresenter: NSObject, ActionPresenting {
     }
 }
 
-extension SystemPresenter: MFMessageComposeViewControllerDelegate, MFMailComposeViewControllerDelegate {
+// MessageUI calls its delegates on the main thread.
+extension SystemPresenter: @preconcurrency MFMessageComposeViewControllerDelegate, @preconcurrency MFMailComposeViewControllerDelegate {
     public func messageComposeViewController(_ controller: MFMessageComposeViewController, didFinishWith result: MessageComposeResult) {
         finish(controller, result == .sent ? .sent : result == .cancelled ? .cancelled : .failed)
     }
