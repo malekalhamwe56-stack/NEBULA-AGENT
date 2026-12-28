@@ -31,6 +31,7 @@ public struct NebulaRootView: View {
 private struct MainView: View {
     @Bindable var app: AppModel
     @Environment(\.strings) private var t
+    @State private var showsStorageProblem = false
 
     var body: some View {
         TabView(selection: $app.selectedTab) {
@@ -51,7 +52,10 @@ private struct MainView: View {
         .sheet(isPresented: Binding(get: { app.session.pendingWorkflow != nil }, set: { if !$0 { app.session.dismissWorkflowInput() } })) {
             if let pending = app.session.pendingWorkflow { WorkflowInputSheet(workflow: pending.workflow, inputs: pending.inputs) }
         }
-        .alert(t("startup.problem"), isPresented: .constant(app.startupProblem == "storage")) {} message: { Text(t("startup.storage")) }
+        .alert(t("startup.problem"), isPresented: $showsStorageProblem) {
+            Button(t("done")) {}
+        } message: { Text(t("startup.storage")) }
+        .onChange(of: app.startupProblem, initial: true) { _, problem in showsStorageProblem = problem == "storage" }
     }
 
     private var approval: Binding<ApprovalRequest?> {

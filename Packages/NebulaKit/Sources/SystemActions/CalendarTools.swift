@@ -133,7 +133,7 @@ actor EventStore {
 
     private static func item(_ reminder: EKReminder) -> Item {
         Item(
-            id: reminder.calendarItemIdentifier, title: reminder.title ?? "", date: reminder.dueDateComponents.flatMap(Calendar.current.date),
+            id: reminder.calendarItemIdentifier, title: reminder.title ?? "", date: reminder.dueDateComponents.flatMap { Calendar.current.date(from: $0) },
             end: nil, hasTime: reminder.dueDateComponents?.hour != nil, isCompleted: reminder.isCompleted, listName: reminder.calendar?.title ?? "")
     }
 }

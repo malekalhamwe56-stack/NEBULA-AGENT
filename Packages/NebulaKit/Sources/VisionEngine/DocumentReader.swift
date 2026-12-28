@@ -2,6 +2,7 @@ import AgentCore
 import CoreGraphics
 import Foundation
 import PDFKit
+import UIKit
 import UniformTypeIdentifiers
 
 public struct ExtractedDocument: Hashable, Sendable {

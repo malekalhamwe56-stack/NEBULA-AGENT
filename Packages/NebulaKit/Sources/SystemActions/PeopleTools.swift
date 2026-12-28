@@ -16,11 +16,10 @@ struct Person: Hashable, Sendable {
 
 enum Contactbook {
     static func search(_ query: String) throws -> [Person] {
-        let keys =
-            [
-                CNContactFormatter.descriptorForRequiredKeys(for: .fullName), CNContactPhoneNumbersKey as CNKeyDescriptor,
-                CNContactEmailAddressesKey as CNKeyDescriptor,
-            ]
+        let keys: [any CNKeyDescriptor] = [
+            CNContactFormatter.descriptorForRequiredKeys(for: .fullName), CNContactPhoneNumbersKey as CNKeyDescriptor,
+            CNContactEmailAddressesKey as CNKeyDescriptor,
+        ]
         let store = CNContactStore()
         return try store.unifiedContacts(matching: CNContact.predicateForContacts(matchingName: query), keysToFetch: keys).prefix(20).map { contact in
             Person(
@@ -68,7 +67,7 @@ enum PeopleTools {
                 evidence: [Evidence(kind: .systemRecord, summary: "Contacts: \(people.count)")])
         }
 
-        func sheet(_ result: SheetResult, _ name: String) throws -> ToolOutput {
+        @Sendable func sheet(_ result: SheetResult, _ name: String) throws -> ToolOutput {
             switch result {
             case .sent: return ToolOutput(["recipient": .string(name), "status": "sent"], evidence: [Evidence(kind: .userConfirmation, summary: name)])
             case .saved: return ToolOutput(["recipient": .string(name), "status": "saved"], evidence: [Evidence(kind: .userConfirmation, summary: name)])

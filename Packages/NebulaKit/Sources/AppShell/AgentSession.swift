@@ -184,7 +184,7 @@ final class AgentSession {
         let t = Strings(LanguageDetector.detect(command))
         switch reply {
         case .task(let record): start(record, spoken: spoken)
-        case .answer(let stream): try await stream_(stream, spoken: spoken)
+        case .answer(let stream): try await deliver(stream, spoken: spoken)
         case .question(let question):
             openQuestion = command
             answer(question, spoken: spoken)
@@ -229,7 +229,7 @@ final class AgentSession {
         voice.finishSpeaking()
     }
 
-    private func stream_(_ stream: AsyncThrowingStream<TextEvent, any Error>, spoken: Bool) async throws {
+    private func deliver(_ stream: AsyncThrowingStream<TextEvent, any Error>, spoken: Bool) async throws {
         let speaks = spoken && settings.values.speaksAnswers
         let message = ConversationMessage(author: .agent, text: "")
         conversation.messages.append(message)

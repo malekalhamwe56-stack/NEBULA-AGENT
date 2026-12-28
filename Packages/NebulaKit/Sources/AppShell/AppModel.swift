@@ -50,7 +50,7 @@ public final class AppModel {
     @ObservationIgnored private let transport: BackgroundTransport
     @ObservationIgnored private let network = NWPathMonitor()
     @ObservationIgnored private var memoryObserver: (any NSObjectProtocol)?
-    @ObservationIgnored private let reachability = Reachability()
+    @ObservationIgnored private let reachability: Reachability
     @ObservationIgnored private var startup: Task<Void, Never>?
 
     /// `backends` are the engines the app target links, such as MLX.
@@ -86,7 +86,7 @@ public final class AppModel {
         let approvals = ApprovalCenter()
         let presenter = SystemPresenter()
         let checkpoints = CheckpointStore(store)
-        let reachability = reachability
+        let reachability = Reachability()
         let engine = TaskEngine(
             .init(
                 tools: registry, permissions: SystemPermissions(), approvals: approvals, ledger: LedgerStore(store), checkpoints: checkpoints,
@@ -94,6 +94,7 @@ public final class AppModel {
         let voice = VoiceEngine()
 
         self.settings = settings
+        self.reachability = reachability
         self.metrics = metrics
         self.transport = transport
         self.runtime = runtime
@@ -140,10 +141,10 @@ public final class AppModel {
         for id in settings.values.disabledSkills { await registry.setSkill(id, enabled: false) }
         await embedder.setEnabled(settings.values.semanticMemory)
         applyVoiceSettings()
-        network.pathUpdateHandler = { [reachability] path in
+        network.pathUpdateHandler = { [weak self, reachability] path in
             let online = path.status == .satisfied
             reachability.set(online)
-            Task { @MainActor [weak self] in self?.isOnline = online }
+            Task { @MainActor in self?.isOnline = online }
         }
         network.start(queue: DispatchQueue(label: "app.nebula.network"))
         memoryObserver = NotificationCenter.default.addObserver(
