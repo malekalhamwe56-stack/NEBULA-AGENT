@@ -11,7 +11,7 @@ public final class ShortcutBridge {
         case failed(String)
     }
 
-    public static let scheme = "nebula"
+    public nonisolated static let scheme = "nebula"
     private var waiting: [String: CheckedContinuation<Outcome, Never>] = [:]
     /// Answers that arrived before anyone waited for them.
     private var early: [String: Outcome] = [:]

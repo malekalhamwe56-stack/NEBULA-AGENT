@@ -36,7 +36,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild test -scheme NebulaKit-Package -destination "id=$SIM" -derivedDataPath /tmp/kit \
-            COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/kit.log \
+            -IDEBuildingContinueBuildingAfterErrors=YES COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/kit.log \
             | grep -E "error:|warning: .*(unused|never|deprecated)|✘|Test run with|\*\* TEST" | sort -u
 
   app:
@@ -55,7 +55,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build-for-testing -project NebulaAgent.xcodeproj -scheme NebulaAgent -destination "id=$SIM" -derivedDataPath /tmp/app \
-            -skipMacroValidation -skipPackagePluginValidation COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee /tmp/app.log \
+            -skipMacroValidation -skipPackagePluginValidation -IDEBuildingContinueBuildingAfterErrors=YES COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee /tmp/app.log \
             | grep -E "error:|\*\* TEST BUILD" | sort -u
       - name: Interface tests
         run: |
@@ -89,7 +89,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build -project NebulaAgent.xcodeproj -scheme NebulaAgent -configuration Release -destination "generic/platform=iOS" \
-            -derivedDataPath /tmp/device -skipMacroValidation -skipPackagePluginValidation COMPILER_INDEX_STORE_ENABLE=NO \
+            -derivedDataPath /tmp/device -skipMacroValidation -skipPackagePluginValidation -IDEBuildingContinueBuildingAfterErrors=YES COMPILER_INDEX_STORE_ENABLE=NO \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/device.log | grep -E "error:|\*\* BUILD" | sort -u
       - name: Package
         run: |
@@ -115,5 +115,5 @@ jobs:
         run: |
           set -o pipefail
           TEST_RUNNER_NEBULA_REAL_INFERENCE=1 xcodebuild test -scheme NebulaMLX -destination "platform=macOS" -derivedDataPath /tmp/mlx \
-            -skipMacroValidation -skipPackagePluginValidation COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/mlx.log \
+            -skipMacroValidation -skipPackagePluginValidation -IDEBuildingContinueBuildingAfterErrors=YES COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/mlx.log \
             | grep -E "error:|✘|REAL INFERENCE|Test run with|\*\* TEST|fatal" | sort -u
