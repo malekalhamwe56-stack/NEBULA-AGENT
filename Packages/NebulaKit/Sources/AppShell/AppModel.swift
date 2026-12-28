@@ -52,6 +52,7 @@ public final class AppModel {
     @ObservationIgnored private var memoryObserver: (any NSObjectProtocol)?
     @ObservationIgnored private let reachability: Reachability
     @ObservationIgnored private var startup: Task<Void, Never>?
+    @ObservationIgnored private var tools: Task<Void, Never>?
 
     /// `backends` are the engines the app target links, such as MLX.
     public init(backends: [any InferenceBackend]) {
@@ -117,6 +118,7 @@ public final class AppModel {
             voice: voice, settings: settings)
         startupProblem = problem
         route.handler = { [weak models] in models?.lastRoute = $0 }
+        session.untilReady = { [weak self] in await self?.toolsReady() }
         #if DEBUG
         selectedTab = LaunchOptions.current.tab
         showsVoice = LaunchOptions.current.opensVoice
@@ -129,9 +131,13 @@ public final class AppModel {
         await startup?.value
     }
 
-    private func setUp() async {
-        // Copies of attached files from earlier launches are no longer needed.
-        try? FileManager.default.removeItem(at: URL.temporaryDirectory.appending(path: "Attachments"))
+    /// The tools are ready long before old models and tasks have been read from disk.
+    private func toolsReady() async {
+        if tools == nil { tools = Task { await registerTools() } }
+        await tools?.value
+    }
+
+    private func registerTools() async {
         do {
             try await BuiltInSkills.register(
                 in: registry,
@@ -142,6 +148,12 @@ public final class AppModel {
             startupProblem = "\(error)"
         }
         for id in settings.values.disabledSkills { await registry.setSkill(id, enabled: false) }
+    }
+
+    private func setUp() async {
+        // Copies of attached files from earlier launches are no longer needed.
+        try? FileManager.default.removeItem(at: URL.temporaryDirectory.appending(path: "Attachments"))
+        await toolsReady()
         await embedder.setEnabled(settings.values.semanticMemory)
         applyVoiceSettings()
         network.pathUpdateHandler = { [weak self, reachability] path in

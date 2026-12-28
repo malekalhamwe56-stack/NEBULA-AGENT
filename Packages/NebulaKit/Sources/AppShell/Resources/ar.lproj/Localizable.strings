@@ -13,6 +13,7 @@
 "ask.query" = "ما تريد البحث عنه";
 "ask.recipient" = "الشخص";
 "ask.start" = "اليوم أو الوقت";
+"ask.text" = "النص";
 "ask.title" = "العنوان";
 "attach" = "إضافة ملفات أو صور";
 "attach.failed" = "تعذرت إضافة %@.";

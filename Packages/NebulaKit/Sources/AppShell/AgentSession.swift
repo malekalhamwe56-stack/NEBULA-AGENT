@@ -45,6 +45,9 @@ final class AgentSession {
     @ObservationIgnored private var parked: Set<UUID> = []
     /// What a short answer such as "tomorrow at five" completes.
     @ObservationIgnored private var openQuestion: String?
+    /// Finishes once the tools are registered. A command typed during a cold start waits for it
+    /// instead of being told that nothing can handle it.
+    @ObservationIgnored var untilReady: () async -> Void = {}
 
     init(
         orchestrator: Orchestrator, engine: TaskEngine, checkpoints: CheckpointStore, ledger: LedgerStore, conversations: ConversationStore, generator: RoutedGenerator,
@@ -166,6 +169,7 @@ final class AgentSession {
     private func respond(to text: String, spoken: Bool) async {
         isThinking = true
         defer { isThinking = false }
+        await untilReady()
         if CorrectionSplitter.isCorrection(text), await correct(text, spoken: spoken) { return }
         let command = openQuestion.map { "\($0) \(text)" } ?? text
         openQuestion = nil
@@ -209,6 +213,7 @@ final class AgentSession {
 
     func run(_ workflow: Workflow, inputs: [String: String] = [:]) async {
         pendingWorkflow = nil
+        await untilReady()
         do {
             try await handle(await orchestrator.start(workflow, inputs: inputs, isPrivate: settings.isPrivate), command: workflow.name, spoken: false)
         } catch { notice = .error(TaskNarrator(t: settings.strings).failure(AgentFailure.classify(error))) }

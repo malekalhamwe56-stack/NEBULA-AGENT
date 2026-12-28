@@ -67,7 +67,14 @@ public actor Orchestrator {
 
         // Rules first: instant, offline, and they cover everyday commands.
         switch try await rules.plan(text, context: context) {
-        case .plan(let plan): return .task(makeRecord(plan, command, now, reason: "rules"))
+        case .plan(let plan):
+            // Better to say so now than to read every file and fail at the last step.
+            if plan.graph.steps.contains(where: { $0.toolID == ToolID.textAnalyze }),
+                await !generator.canGenerate(TextRequest(turns: [], need: .deep, language: profile.language))
+            {
+                return .needsModel(profile.language)
+            }
+            return .task(makeRecord(plan, command, now, reason: "rules"))
         case .needsDetail(let toolID, let missing): return .needsDetail(toolID: toolID, missing: missing)
         case .unsupported(let request): return .unsupported(request)
         case .question(let question): return .question(question)

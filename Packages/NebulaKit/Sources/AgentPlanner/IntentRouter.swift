@@ -97,7 +97,7 @@ public struct IntentRouter: Sendable {
     }
 
     private var rules: [(Phrase, Context) -> RoutedIntent] {
-        [lists, reminder, event, messageOrMail, call, clipboard, shortcut, navigate, open, search, contact]
+        [translate, lists, reminder, event, messageOrMail, call, clipboard, shortcut, navigate, open, search, contact]
     }
 
     // MARK: Limits of iOS
@@ -129,6 +129,27 @@ public struct IntentRouter: Sendable {
     }
 
     // MARK: Rules
+
+    private func translate(_ input: Phrase, _ context: Context) -> RoutedIntent {
+        guard let end = input.end(of: ["translate", "ترجملي", "ترجمي", "ترجم"], onlyAtStart: true) else { return .none }
+        let rest = Phrase(input.tokens[end...].map(\.raw).joined(separator: " "))
+        let targets: [(String, [String])] = [
+            ("ar", ["to arabic", "into arabic", "in arabic", "الى العربيه", "على العربي", "للعربيه", "للعربي", "بالعربي"]),
+            ("en", ["to english", "into english", "in english", "الى الانجليزيه", "على الانجليزي", "للانجليزيه", "للانجليزي", "بالانجليزي"]),
+        ]
+        var words = rest.tokens.map(\.raw)
+        var target: String?
+        for (code, phrases) in targets {
+            guard let range = phrases.lazy.compactMap({ rest.range(of: $0) }).first else { continue }
+            target = code
+            words.removeSubrange(range)
+            break
+        }
+        let text = words.joined(separator: " ").trimmingCharacters(in: CharacterSet(charactersIn: " :\"“”«»"))
+        guard !text.isEmpty else { return .needsDetail(toolID: ToolID.textTranslate, missing: ["text"]) }
+        let opposite = LanguageDetector.detect(text) == .english ? "ar" : "en"
+        return .tools([ToolIntent(ToolID.textTranslate, ["text": .string(text), "to": .string(target ?? opposite)])])
+    }
 
     private func lists(_ input: Phrase, _ context: Context) -> RoutedIntent {
         let asks = input.has([
@@ -391,7 +412,7 @@ struct Phrase {
         return tokens.prefix { filler.contains($0.normal) }.count
     }
 
-    private func range(of phrase: String) -> Range<Int>? {
+    func range(of phrase: String) -> Range<Int>? {
         let words = TextNormalizer.words(phrase)
         guard !words.isEmpty, words.count <= tokens.count else { return nil }
         for start in 0...(tokens.count - words.count)

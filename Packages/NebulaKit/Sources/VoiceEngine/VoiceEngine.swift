@@ -84,8 +84,10 @@ public final class VoiceEngine {
 
     private func listen(_ language: CommandLanguage) async {
         do {
+            guard await AVAudioApplication.requestRecordPermission() else { throw AgentFailure(.permissionDenied, "microphone") }
             let plan = try await readyPlan(language)
             self.plan = plan
+            if plan.engine == .recognizer, await !SpeechInput.authorize() { throw AgentFailure(.permissionDenied, "speechRecognition") }
             try Task.checkCancellation()
             let (audio, continuation) = AsyncStream<AudioChunk>.makeStream(bufferingPolicy: .bufferingNewest(64))
             feed = continuation

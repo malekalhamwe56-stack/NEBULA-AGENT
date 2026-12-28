@@ -27,7 +27,7 @@ struct TaskNarrator {
     func summary(_ record: AgentTaskRecord) -> String {
         switch record.phase {
         case .succeeded, .finishedUnverified:
-            var parts = record.graph.steps.compactMap(outcome)
+            var parts = record.graph.steps.compactMap { outcome($0, in: record) }
             if parts.isEmpty { parts = [t("result.done")] }
             for step in record.graph.steps {
                 if case .unverifiable(let reason) = step.verification, let step = record.graph.step(step.id), step.toolID == ToolID.textAnalyze {
@@ -37,15 +37,22 @@ struct TaskNarrator {
             return parts.joined(separator: "\n\n")
         case .cancelled: return t("result.cancelled")
         case .needsUser, .failed:
-            let done = record.graph.steps.compactMap(outcome)
+            let done = record.graph.steps.compactMap { outcome($0, in: record) }
             let problem = record.failure.map(failure) ?? t("failure.unknown")
             return (done + [problem]).joined(separator: "\n\n")
         default: return ""
         }
     }
 
-    private func outcome(_ step: TaskStep) -> String? {
+    private func outcome(_ step: TaskStep, in record: AgentTaskRecord) -> String? {
         guard step.state.allowsDependents, let value = step.output?.value else { return nil }
+        // Material that a later step worked with is not repeated in the answer.
+        let isMaterial = record.graph.steps.contains { $0.dependsOn.contains(step.id) }
+        if isMaterial, [ToolID.documentExtract, ToolID.imageAnalyze, ToolID.webOpen, ToolID.webSearch, ToolID.textAnalyze].contains(step.toolID),
+            step.toolID != ToolID.textAnalyze || record.graph.steps.contains(where: { $0.dependsOn.contains(step.id) && $0.toolID == ToolID.textTranslate })
+        {
+            return nil
+        }
         let title = value["title"]?.stringValue ?? ""
         switch step.toolID {
         case ToolID.remindersCreate, ToolID.remindersUpdate:
@@ -81,10 +88,10 @@ struct TaskNarrator {
         case ToolID.mapsNavigate: return t("result.maps", value["destination"]?.stringValue ?? "")
         case ToolID.appOpen: return t("result.opened")
         case ToolID.shortcutsRun: return [t("result.shortcut", value["name"]?.stringValue ?? ""), value["text"]?.stringValue].compactMap { $0 }.joined(separator: "\n")
-        case ToolID.textAnalyze, ToolID.textTranslate, ToolID.clipboardRead, ToolID.imageAnalyze, ToolID.imageCompare, ToolID.memorySearch:
+        case ToolID.textAnalyze, ToolID.textTranslate, ToolID.clipboardRead, ToolID.imageAnalyze, ToolID.imageCompare, ToolID.memorySearch,
+            ToolID.documentExtract:
             let text = value["text"]?.stringValue ?? ""
-            return text.isEmpty ? t("result.nothing") : text
-        case ToolID.documentExtract: return nil
+            return text.isEmpty ? t("result.nothing") : text.count > 6000 ? "\(text.prefix(6000))…" : text
         default: return nil
         }
     }

@@ -24,6 +24,13 @@ actor SpeechInput {
                 .filter { SFSpeechRecognizer(locale: $0)?.supportsOnDeviceRecognition == true })
     }
 
+    /// Only the older recognizer needs its own permission. iOS shows the question once.
+    static func authorize() async -> Bool {
+        await withCheckedContinuation { continuation in
+            SFSpeechRecognizer.requestAuthorization { @Sendable status in continuation.resume(returning: status == .authorized) }
+        }
+    }
+
     /// Downloads Apple's speech model for the language if it is missing. Throws when iOS lists a
     /// language it cannot deliver, which has happened with Arabic, so the caller can fall back.
     static func prepare(_ plan: SpeechPlan) async throws {

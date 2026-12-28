@@ -31,7 +31,10 @@ final class NebulaUITests: XCTestCase {
 
     private func expectText(_ text: String, in app: XCUIApplication, timeout: TimeInterval = 25) {
         let match = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
-        XCTAssertTrue(match.waitForExistence(timeout: timeout), "Expected “\(text)” on screen")
+        if match.waitForExistence(timeout: timeout) { return }
+        snap("failure")
+        for element in app.staticTexts.allElementsBoundByIndex.prefix(40) { print("AUDIT on screen: \(element.label)") }
+        XCTFail("Expected “\(text)” on screen")
     }
 
     func testReminderIsCreatedProvenAndCorrected() {

@@ -151,6 +151,11 @@ public struct DeterministicPlanner: Planning {
             guard known.contains(toolID) else { return nil }
             steps.append(TaskStep(id: "read\(index + 1)", toolID: toolID, arguments: ["file": .string(attachment.url.absoluteString)]))
         }
+        if Self.wantsOnlyTheText(phrase) {
+            let graph = try TaskGraph(steps)
+            let goal = GoalSpec(command: command, language: language, criteria: Plan.defaultCriteria(for: graph, tools: context.tools))
+            return .plan(Plan(goal: goal, graph: graph))
+        }
         guard known.contains(ToolID.textAnalyze) else { return nil }
         let reads = steps.map(\.id)
         let output: CommandLanguage =
@@ -179,6 +184,14 @@ public struct DeterministicPlanner: Planning {
         criteria.append(
             SuccessCriterion(id: "has-analysis", summary: command, check: .outputPresent(step: "analyze", path: "text")))
         return .plan(Plan(goal: GoalSpec(command: command, language: language, criteria: criteria), graph: graph))
+    }
+
+    /// "Read this" and "extract the text" are finished once the file has been read.
+    private static func wantsOnlyTheText(_ phrase: Phrase) -> Bool {
+        phrase.has(["read this", "read it", "read the text", "extract the text", "extract text", "اقرا", "اقرالي", "استخرج النص", "طلع النص", "انسخ النص"])
+            && !phrase.has([
+                "and", "then", "compare", "summarize", "translate", "report", "what", "why", "how", "قارن", "لخص", "ترجم", "تقرير", "شو", "ليش", "كيف", "احفظ",
+            ])
     }
 
     public func replan(_ record: AgentTaskRecord, failure: AgentFailure, context: PlanningContext) async throws -> [TaskStep]? {

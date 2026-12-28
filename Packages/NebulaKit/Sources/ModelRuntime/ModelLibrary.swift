@@ -256,6 +256,8 @@ public actor ModelLibrary {
             model.architecture = config.architecture
             model.cacheBytesPerToken = config.cacheBytesPerToken ?? model.cacheBytesPerToken
             model.maxContext = config.maxContext ?? model.maxContext
+            if config.hasVision, ModelCatalog.visionArchitectures.contains(config.architecture) { model.capabilities.insert(.vision) }
+            if let bits = config.quantizationBits { model.quantization = "\(bits)-bit" }
         }
         try? FileManager.default.removeItem(at: folder.appending(path: Self.downloadFile))
         try JSONEncoder().encode(model).write(to: folder.appending(path: Self.descriptorFile), options: .atomic)

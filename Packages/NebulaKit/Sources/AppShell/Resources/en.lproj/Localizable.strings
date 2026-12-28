@@ -13,6 +13,7 @@
 "ask.query" = "what to search for";
 "ask.recipient" = "a person";
 "ask.start" = "a day or time";
+"ask.text" = "the text";
 "ask.title" = "a title";
 "attach" = "Add files or photos";
 "attach.failed" = "%@ could not be added.";

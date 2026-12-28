@@ -38,7 +38,7 @@ struct CommandEvaluationTests {
     static let tools: [ToolDescriptor] = [
         "reminders.create", "calendar.create", "message.compose", "mail.compose", "phone.call", "clipboard.write", "shortcuts.run", "app.open",
         "web.open", "maps.navigate",
-    ].map { .fakeForPlanning($0, risk: .reversible) } + ["calendar.list", "reminders.list", "web.search", "contacts.search", "clipboard.read"]
+    ].map { .fakeForPlanning($0, risk: .reversible) } + ["calendar.list", "reminders.list", "web.search", "contacts.search", "clipboard.read", "text.translate"]
         .map { .fakeForPlanning($0, risk: .readOnly) }
 
     @Test func fixturesLoad() { #expect(CommandFixture.load().count >= 55) }

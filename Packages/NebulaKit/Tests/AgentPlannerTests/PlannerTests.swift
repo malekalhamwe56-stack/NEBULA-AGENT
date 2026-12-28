@@ -128,6 +128,16 @@ private let now = date("2026-07-15T10:00")  // Wednesday
         .fake(ToolID.textAnalyze), .fake(ToolID.reportSave, risk: .reversible),
     ]
 
+    @Test(arguments: ["read this", "استخرج النص من الملف"])
+    func readingAloneNeedsNoModel(_ command: String) async throws {
+        let file = Attachment(id: "1", name: "a.pdf", kind: .document, url: try #require(URL(string: "file:///a.pdf")))
+        guard case .plan(let plan) = try await DeterministicPlanner().plan(command, context: PlanningContext(tools: tools, attachments: [file])) else {
+            Issue.record("Expected a plan")
+            return
+        }
+        #expect(plan.graph.steps.map(\.toolID) == [ToolID.documentExtract])
+    }
+
     @Test func threeFilesBecomeAParallelGraph() async throws {
         let files = try (1...3).map { index in
             Attachment(id: "\(index)", name: "\(index).pdf", kind: .document, url: try #require(URL(string: "file:///\(index).pdf")))

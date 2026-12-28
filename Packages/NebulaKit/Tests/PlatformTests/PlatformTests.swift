@@ -321,6 +321,16 @@ private func picture(_ lines: [(String, CGFloat)], size: CGSize = CGSize(width: 
         }
     }
 
+    @Test func aCommandDuringAColdStartWaitsForTheTools() async throws {
+        let app = AppModel(backends: [])
+        // Nothing has been started yet, as when someone types faster than the app launches.
+        app.session.send("turn off wifi")
+        app.session.send("list my reminders")
+        for _ in 0..<200 where app.session.tasks.isEmpty { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(app.session.tasks.first?.graph.steps.first?.toolID == ToolID.remindersList)
+        app.session.stopAll()
+    }
+
     @Test func languagesFollowTheAppNotThePhone() {
         #expect(Strings(.arabic)("stop") == "إيقاف")
         #expect(Strings(.english)("stop") == "Stop")
