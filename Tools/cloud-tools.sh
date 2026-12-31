@@ -1,6 +1,9 @@
 #!/bin/bash
 # What a fresh Mac on GitHub lacks for Tools/prepare.sh.
 set -euo pipefail
+# The Mac starts with Xcode 27.1, which can't sign Background Inference yet: the permission that lets
+# the AI on the iPhone work while another app is open.
+if [[ -d /Applications/Xcode_27.2.app ]]; then sudo xcode-select -s /Applications/Xcode_27.2.app; fi
 xcodebuild -version
 xcrun --sdk iphoneos --show-sdk-version
 xcrun metal --version >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
