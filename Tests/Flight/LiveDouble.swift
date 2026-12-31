@@ -54,6 +54,8 @@ struct SelfCheckView: View {
         case "ai": YourAIPage(brain: .skydive) { _ in }
         case "mix": YourAIPage(brain: .mix) { _ in }
         case "mind": YourAIPage(brain: .phone) { _ in }
+        case "claude": YourAIPage(brain: .claude) { _ in }
+        case "ball": BallPage(chosen: .constant(.silk))
         case "action", "control", "siri": StartWayPage(way: StartWay(rawValue: kind)!)
         default: TopicPage(topic: (Topic.talk + Topic.setup).first { $0.id == kind }!)
         }

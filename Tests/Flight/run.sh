@@ -34,7 +34,8 @@ cp iOS/App/{App,Brain,Tongue,ClaudePage,ClaudeWire,OnPhonePage,RouterSetup,Route
 cp iOS/App/{CallControl.swift,CallStage.swift,TypingLayout.swift,KeyboardLayouts.json,Voice*.swift,*.metal} "$d/App/"
 sed -n '/^enum SoloPhase /p' iOS/App/Consent.swift > "$d/App/Phase.swift"
 grep -q 'enum SoloPhase' "$d/App/Phase.swift"
-cp -R iOS/App/Assets.xcassets "$d/App/"
+cp -R iOS/App/Assets.xcassets iOS/App/{ar,en}.lproj "$d/App/"
+rm -f "$d"/App/*.lproj/InfoPlist.strings
 python3 - "$d" <<'PY'
 import sys,pathlib
 p=pathlib.Path(sys.argv[1])
@@ -128,7 +129,7 @@ else
     }
     boots=()
     for ((n = 0; n < count; n++)); do
-        sims+=("$(xcrun simctl create 'Flight isolated touch check' "${FLIGHT_SIM_DEVICE:-com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro}" com.apple.CoreSimulator.SimRuntime.iOS-27-2)")
+        sims+=("$(xcrun simctl create 'Flight isolated touch check' "${FLIGHT_SIM_DEVICE:-com.apple.CoreSimulator.SimDeviceType.iPhone-18-Pro}" "${FLIGHT_SIM_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-2}")")
         startFlightSim "${sims[$n]}" &
         boots+=($!)
     done
@@ -162,6 +163,8 @@ if [[ "$mode" == preview ]]; then
             open-*) args=(--test-paired --test-signed-in --test-open "${state#open-}") ;;
             *) args+=(--test-paired --test-signed-in) ;;
         esac
+        # FLIGHT_SIM_LANG=ar shows the screens in Arabic.
+        [[ -z "${FLIGHT_SIM_LANG:-}" ]] || args+=(-AppleLanguages "($FLIGHT_SIM_LANG)" -AppleLocale "$FLIGHT_SIM_LANG")
         xcrun simctl launch --terminate-running-process "$sim" local.divelab.uitest.flight "${args[@]}" >>launch.log
         sleep "${FLIGHT_PREVIEW_PAUSE:-2}"
         xcrun simctl io "$sim" screenshot "$d/screenshots/$state.png" > /dev/null

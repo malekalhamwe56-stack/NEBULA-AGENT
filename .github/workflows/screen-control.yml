@@ -5,6 +5,7 @@ name: Screen Control
 on:
   push:
     branches: [screen-control]
+    paths: ['iOS/**', 'Tools/**']
     tags: ['testflight-*']
 
 permissions:

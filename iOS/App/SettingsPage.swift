@@ -175,7 +175,7 @@ private struct BallChoice: View {
 }
 
 /// Six balls to choose from. Only the chosen one moves.
-private struct BallPage: View {
+struct BallPage: View {
     @Binding var chosen: BallShape
     var body: some View {
         ChoicePage(title: "Ball") {

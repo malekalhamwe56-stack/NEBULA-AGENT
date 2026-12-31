@@ -1,0 +1,45 @@
+name: Screens
+
+# The real screens with stand-in services, in Arabic, on the iPhone simulator.
+# Each picture is also written to the log as text, between lines that name it.
+on:
+  push:
+    branches: [screen-control]
+    paths: ['iOS/App/**', 'Tests/**', '.github/workflows/screens.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screens
+  cancel-in-progress: true
+
+jobs:
+  arabic:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Tools
+        run: |
+          xcrun metal --version >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
+          command -v xcodegen >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q xcodegen
+          xcrun simctl list runtimes; xcrun simctl list devicetypes | grep "iPhone 1[78]"
+          echo "FLIGHT_SIM_RUNTIME=$(xcrun simctl list runtimes | grep -oE 'com.apple.CoreSimulator.SimRuntime.iOS-27-[0-9]+' | tail -1)" >> "$GITHUB_ENV"
+          echo "FLIGHT_SIM_DEVICE=$(xcrun simctl list devicetypes | grep -oE 'com.apple.CoreSimulator.SimDeviceType.iPhone-1[78]-Pro\)' | tr -d ')' | tail -1)" >> "$GITHUB_ENV"
+      - name: Take the pictures
+        env:
+          FLIGHT_SIM_LANG: ar
+          FLIGHT_PREVIEW_PAUSE: 4
+        run: bash Tests/Flight/run.sh --preview guest connect ready listening reply asking open-settings open-ball open-ai open-claude open-help local fault-31-connection
+      - name: Write them to the log
+        if: always()
+        run: |
+          for f in build/TestFlight/bright/qa/stills.*/screenshots/*.png; do
+            [ -s "$f" ] || continue
+            sips -Z 1100 -s format jpeg -s formatOptions 60 "$f" --out /tmp/still.jpg >/dev/null
+            echo "STILL $(basename "$f" .png)"; base64 -b 4000 -i /tmp/still.jpg; echo "STILL-END"
+          done
+      - name: Why it failed
+        if: failure()
+        run: grep -hE "error:" build/TestFlight/bright/qa/stills.*/build.log | sort -u | head -40 || true
