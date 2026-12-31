@@ -1,0 +1,71 @@
+name: Screen Control on TestFlight
+
+# A push to the branch screen-control-testflight signs the app and uploads it, with the same
+# secrets Nebula uses: APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8.
+on:
+  push:
+    branches: [screen-control-testflight]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screen-control-testflight
+  cancel-in-progress: false
+
+env:
+  FLAGS: -skipMacroValidation -skipPackagePluginValidation COMPILER_INDEX_STORE_ENABLE=NO
+
+jobs:
+  testflight:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env:
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Tools
+        run: bash Tools/cloud-tools.sh
+      - name: Prepare the project
+        run: FLIGHT_FETCH_LOCKED=1 bash Tools/prepare.sh
+      - name: Check setup
+        env:
+          KEY: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          for name in TEAM_ID ASC_KEY_ID ASC_ISSUER_ID KEY; do
+            [ -n "${!name}" ] || { echo "::error::$name is missing"; missing=1; }
+          done
+          [ -z "$missing" ] || exit 1
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/key.p8"
+      - name: Archive
+        run: |
+          set -o pipefail
+          xcodebuild archive -project build/TestFlight/src/MobileDive.xcodeproj -scheme MobileDive -destination "generic/platform=iOS" \
+            -archivePath "$RUNNER_TEMP/ScreenControl.xcarchive" $FLAGS DEVELOPMENT_TEAM="$TEAM_ID" CURRENT_PROJECT_VERSION="$((100 + GITHUB_RUN_NUMBER))" \
+            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tee archive.log | grep -E "error:|ARCHIVE" | sort -u
+      - name: Check the archive
+        continue-on-error: true
+        run: python3 Tests/Flight/archive.py "$RUNNER_TEMP/ScreenControl.xcarchive"
+      - name: Why the archive failed
+        if: failure()
+        run: grep -hE "error:|requires a provisioning|doesn't (include|support)" archive.log | sort -u | head -40 || true
+      - name: Upload
+        run: |
+          cat > export.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict>
+          <key>method</key><string>app-store-connect</string>
+          <key>destination</key><string>upload</string>
+          <key>signingStyle</key><string>automatic</string>
+          <key>manageAppVersionAndBuildNumber</key><false/>
+          <key>teamID</key><string>$TEAM_ID</string>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/ScreenControl.xcarchive" -exportPath out -exportOptionsPlist export.plist \
+            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+      - name: Clean up
+        if: always()
+        run: rm -f "$RUNNER_TEMP/key.p8"

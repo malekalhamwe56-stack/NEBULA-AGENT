@@ -13,7 +13,7 @@
 
 ## البناء
 
-يبني GitHub Actions التطبيق مع كل تغيير على هذا الفرع (`screen-control`)، ويرفعه إلى TestFlight عند دفع وسم يبدأ بـ`testflight-`. يستخدم أسرار Nebula نفسها: `APPLE_TEAM_ID` و`ASC_KEY_ID` و`ASC_ISSUER_ID` و`ASC_KEY_P8`.
+يبني GitHub Actions التطبيق مع كل تغيير على هذا الفرع (`screen-control`)، ويوقّعه ويرفعه إلى TestFlight عند الدفع إلى الفرع `screen-control-testflight`. يستخدم أسرار Nebula نفسها: `APPLE_TEAM_ID` و`ASC_KEY_ID` و`ASC_ISSUER_ID` و`ASC_KEY_P8`.
 
 على جهاز Mac: راجع [Docs/Development.md](Docs/Development.md).
 
