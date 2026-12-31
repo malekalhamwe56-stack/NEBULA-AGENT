@@ -595,6 +595,13 @@
 "Stop Call" = "أوقف المكالمة";
 "Refresh Call Status" = "حدّث حالة المكالمة";
 "Call" = "مكالمة";
+"Ball" = "شكل الكرة";
+"Silk" = "خيوط حرير";
+"Sound wave" = "موجة صوت";
+"Liquid" = "سائل";
+"Dots" = "نقاط";
+"Galaxy" = "مجرّة";
+"Rings" = "حلقات";
 "If iOS asks about Local Network, tap Allow." = "إن سألك iOS عن الشبكة المحلية فاضغط السماح (Allow).";
 "Pairing removed" = "أُزيل الاقتران";
 "Remove Screen Control in Developer Mode to revoke the iOS pairing too." = "أزل Screen Control من نمط المطور لإلغاء اقتران iOS أيضًا.";

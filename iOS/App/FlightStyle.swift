@@ -148,25 +148,20 @@ struct FlightMark: Shape {
     }
 }
 
-/// The voice as ten bars. They sway a little while nothing is said, and grow
-/// with the voice during a call.
-private struct WaveShape: Shape {
-    var phase: Double
-    var power: Double
-    var live: Bool
-    var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }
-    private static let bars = [0.18, 0.34, 0.56, 0.84, 1.0, 0.72, 0.92, 0.60, 0.38, 0.22]
-    func path(in rect: CGRect) -> Path {
-        var p = Path()
-        let step = Double(rect.width) / (Double(Self.bars.count) - 0.32), wide = step * 0.68
-        for (index, bar) in Self.bars.enumerated() {
-            let sway = 0.5 + 0.5 * sin(phase * 2.2 + Double(index) * 0.9)
-            let share = live ? (0.24 + 0.76 * power) * (0.66 + 0.34 * sway) : 0.84 + 0.16 * sway
-            let tall = max(wide, Double(rect.height) * bar * share)
-            let box = CGRect(x: Double(rect.minX) + Double(index) * step, y: Double(rect.midY) - tall / 2, width: wide, height: tall)
-            p.addRoundedRect(in: box, cornerSize: CGSize(width: wide / 2, height: wide / 2))
+/// What moves inside the glass ball. The numbers are the ones Ball.metal draws.
+enum BallShape: Int, CaseIterable, Identifiable {
+    case silk = 1, sound, liquid, points, galaxy, rings
+    static let slot = "flight.ball"
+    var id: Int { rawValue }
+    var name: LocalizedStringKey {
+        switch self {
+        case .silk: "Silk"
+        case .sound: "Sound wave"
+        case .liquid: "Liquid"
+        case .points: "Dots"
+        case .galaxy: "Galaxy"
+        case .rings: "Rings"
         }
-        return p
     }
 }
 
@@ -187,10 +182,13 @@ struct FlightBob: ViewModifier {
 
 struct FlightCloud: View {
     var symbol: String? = nil
+    /// Shows this drawing instead of the chosen one.
+    var shape: BallShape? = nil
     var level: Double = 0
     var live = false
     var moving = false
     var paused = false
+    @AppStorage(BallShape.slot) private var chosen = BallShape.silk
     @State private var driver = VoiceLight()
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.scenePhase) private var scene
@@ -215,11 +213,12 @@ struct FlightCloud: View {
                         }
                         .padding(side * 0.12)
                     } else {
-                        WaveShape(phase: phase, power: power, live: live)
-                            .fill(LinearGradient(colors: [FlightPalette.lamp, FlightPalette.slate], startPoint: UnitPoint(x: 0.1, y: 0.35), endPoint: UnitPoint(x: 0.95, y: 0.7)))
-                            .shadow(color: FlightPalette.lamp.opacity(0.22 + 0.3 * power), radius: side * 0.12)
-                            .frame(height: side * 0.78)
-                            .environment(\.layoutDirection, .leftToRight)
+                        // The ball fills most of its square; the glow around it reaches past the layout.
+                        let canvas = side * 1.18
+                        Rectangle().fill(.white)
+                            .colorEffect(ShaderLibrary.screenBall(
+                                .float2(canvas, canvas), .float(phase), .float(live ? power : 0.2), .float(Double((shape ?? chosen).rawValue))))
+                            .frame(width: canvas, height: canvas)
                     }
                 }
                 .frame(width: side, height: side)

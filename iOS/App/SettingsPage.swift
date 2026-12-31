@@ -57,6 +57,7 @@ struct SettingsPage: View {
                 KeyboardChoice()
                 Button(action: AppSettings.open) { FlightRow(title: "App language", icon: "globe") { RowArrow(value: Tongue.current == nil ? "English" : "العربية", leaves: true) } }
                     .buttonStyle(RowButton()).accessibilityIdentifier("settings.language")
+                BallChoice()
                 Switch(title: "Speak replies", icon: "speaker.wave.2", on: $speaks).accessibilityIdentifier("flight.speak")
                 if speaks { Switch(title: "Listen while speaking", icon: "ear", on: $listens) }
             }
@@ -160,6 +161,41 @@ private struct TongueChoice: View {
                     Text(verbatim: "English").tag(SpokenTongue.english)
                 }
                 .labelsHidden().pickerStyle(.menu).tint(FlightPalette.detail).accessibilityIdentifier("settings.tongue")
+            }
+        }
+    }
+}
+
+private struct BallChoice: View {
+    @AppStorage(BallShape.slot) private var chosen = BallShape.silk
+    var body: some View {
+        NavigationLink { BallPage(chosen: $chosen) } label: { FlightRow(title: "Ball", icon: "circle.circle") { RowArrow(value: chosen.name) } }
+            .buttonStyle(RowButton()).accessibilityIdentifier("settings.ball")
+    }
+}
+
+/// Six balls to choose from. Only the chosen one moves.
+private struct BallPage: View {
+    @Binding var chosen: BallShape
+    var body: some View {
+        ChoicePage(title: "Ball") {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 16)], spacing: 16) {
+                ForEach(BallShape.allCases) { shape in
+                    Button { chosen = shape } label: {
+                        VStack(spacing: 14) {
+                            FlightCloud(shape: shape, moving: shape == chosen, paused: shape != chosen).frame(width: 112, height: 112)
+                            Text(shape.name).font(.body.weight(.medium)).foregroundStyle(FlightPalette.ink)
+                        }
+                        .frame(maxWidth: .infinity).padding(.top, 24).padding(.bottom, 16)
+                        .background(FlightPalette.surface, in: .rect(cornerRadius: 22))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 22)
+                                .strokeBorder(shape == chosen ? FlightPalette.lamp : FlightPalette.line, lineWidth: shape == chosen ? 2 : 1)
+                        }
+                    }
+                    .buttonStyle(.plain).accessibilityAddTraits(shape == chosen ? .isSelected : [])
+                    .accessibilityIdentifier("ball.\(shape.rawValue)")
+                }
             }
         }
     }
