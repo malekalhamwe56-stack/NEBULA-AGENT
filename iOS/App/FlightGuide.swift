@@ -11,7 +11,7 @@ struct FlightGuide: View {
     let test: () -> Void
     /// Opens the page about OpenRouter or Claude, whichever was picked.
     let router: () -> Void
-    /// Lists the ways to do without ChatGPT.
+    /// Lists the other ways to run a call.
     let more: () -> Void
     private let mind = PhoneMind.shared
     @Environment(\.accessibilityReduceMotion) private var reduced
@@ -60,7 +60,7 @@ struct FlightGuide: View {
         if fresh {
             return Page(title: device.title.isEmpty ? "Your iPhone,\nby voice" : device.title,
                 words: device.info.isEmpty ? "Say what you need. Skydive opens apps, taps and types for you." : device.info,
-                steps: ["**Pair.** Approve Screen Control in Settings.", "**Check.** Make sure it can tap and type.", "**Connect.** Sign in with ChatGPT."], now: 0,
+                steps: ["**Pair.** Approve Screen Control in Settings.", "**Check.** Make sure it can tap and type.", model.brain == .phone ? "**AI.** Download it once, or pick another." : "**Connect.** Sign in with ChatGPT."], now: 0,
                 note: "You need Wi-Fi. The pairing stays on this iPhone.")
         }
         if offer {
@@ -263,7 +263,7 @@ struct FlightGuide: View {
             button("Done", "finish", action: finish)
         }
     }
-    /// Any of the three is enough.
+    /// Any one of them is enough.
     @ViewBuilder private var account: some View {
         if model.brain == .phone {
             switch mind.state {
@@ -278,13 +278,9 @@ struct FlightGuide: View {
         else { button("Sign in with ChatGPT", "connect") { model.signIn() } }
     }
     @ViewBuilder private var otherAccount: some View {
-        if model.brain.own {
-            HStack(spacing: 22) {
-                Button("Use ChatGPT instead") { model.use(.skydive) }.accessibilityIdentifier("flight.connect.other")
-                if fetching, case .failed = mind.state { CopyButton() }
-            }
-        } else {
+        VStack(spacing: 14) {
             Button("More options", action: more).buttonStyle(FlightButton(.quiet)).accessibilityIdentifier("flight.options")
+            if fetching, case .failed = mind.state { CopyButton() }
         }
     }
     private func check() {

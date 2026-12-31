@@ -10,9 +10,11 @@ enum Brain: String, CaseIterable, Sendable {
     case skydive, claude, mix, phone
     private static let slot = "brain"
     static var chosen: Self {
-        get { UserDefaults.standard.string(forKey: slot).flatMap(Self.init) ?? .skydive }
+        get { UserDefaults.standard.string(forKey: slot).flatMap(Self.init) ?? first }
         set { UserDefaults.standard.set(newValue.rawValue, forKey: slot) }
     }
+    /// Before anyone chose: the AI on this iPhone where it fits, which is free and needs no account.
+    static var first: Self { ProcessInfo.processInfo.physicalMemory > 7_000_000_000 ? .phone : .skydive }
     var routed: Bool { self == .mix }
     /// Mobile Dive takes the steps itself, instead of Skydive.
     var own: Bool { self != .skydive }

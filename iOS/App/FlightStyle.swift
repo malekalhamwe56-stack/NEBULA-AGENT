@@ -152,6 +152,8 @@ struct FlightMark: Shape {
 enum BallShape: Int, CaseIterable, Identifiable {
     case silk = 1, sound, liquid, points, galaxy, rings
     static let slot = "flight.ball"
+    /// The same drawing as in the icon.
+    static let first = sound
     var id: Int { rawValue }
     var name: LocalizedStringKey {
         switch self {
@@ -188,7 +190,7 @@ struct FlightCloud: View {
     var live = false
     var moving = false
     var paused = false
-    @AppStorage(BallShape.slot) private var chosen = BallShape.silk
+    @AppStorage(BallShape.slot) private var chosen = BallShape.first
     @State private var driver = VoiceLight()
     @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(\.scenePhase) private var scene

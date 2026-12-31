@@ -167,7 +167,7 @@ private struct TongueChoice: View {
 }
 
 private struct BallChoice: View {
-    @AppStorage(BallShape.slot) private var chosen = BallShape.silk
+    @AppStorage(BallShape.slot) private var chosen = BallShape.first
     var body: some View {
         NavigationLink { BallPage(chosen: $chosen) } label: { FlightRow(title: "Ball", icon: "circle.circle") { RowArrow(value: chosen.name) } }
             .buttonStyle(RowButton()).accessibilityIdentifier("settings.ball")

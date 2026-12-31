@@ -15,6 +15,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  checks:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Offline checks
+        run: make -k test
   arabic:
     runs-on: xcode-27
     timeout-minutes: 40
@@ -31,7 +38,7 @@ jobs:
         env:
           FLIGHT_SIM_LANG: ar
           FLIGHT_PREVIEW_PAUSE: 4
-        run: bash Tests/Flight/run.sh --preview guest connect ready listening reply asking open-settings open-ball open-ai open-claude open-help local fault-31-connection
+        run: bash Tests/Flight/run.sh --preview paired guest-local local local-load mind listening question fault-31 open-settings open-ball open-mind open-claude open-action report
       - name: Write them to the log
         if: always()
         run: |

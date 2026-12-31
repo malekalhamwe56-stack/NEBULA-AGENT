@@ -10,10 +10,10 @@ struct YourAIPage: View {
     var body: some View {
         ChoicePage(title: "Your AI") {
             FlightSection(footer: brain == .skydive ? "OpenAI hears you and sees your screen." : nil, inset: 18) {
-                Pick(title: "Skydive", note: "With your ChatGPT plan", chosen: brain == .skydive) { use(.skydive) }.accessibilityIdentifier("ai.skydive")
                 if PhoneMind.shared.present {
                     Pick(title: "Local", note: "On this iPhone. Free and private, experimental", chosen: brain == .phone) { use(.phone) }.accessibilityIdentifier("ai.phone")
                 }
+                Pick(title: "Skydive", note: "With your ChatGPT plan", chosen: brain == .skydive) { use(.skydive) }.accessibilityIdentifier("ai.skydive")
                 Pick(title: "Claude", note: "With your own API key, experimental", chosen: brain == .claude) { use(.claude) }.accessibilityIdentifier("ai.claude")
                 Pick(title: "OpenRouter", note: "Models you choose, experimental", chosen: brain == .mix) { use(.mix) }.accessibilityIdentifier("ai.mix")
             }

@@ -12,7 +12,7 @@ if [[ "${1:-}" == "--preview" ]]; then
     fi
     for state in "$@"; do
         case "$state" in
-            guest|paired|prepare|preparing|signing|installing|verifying|finished|connect|ready|warming|sharing|listening|question|asking|reply|interrupted|reconnect|fault-[1-7][0-9]|fault-31-*|shared|offline|online|open-*|mind|local|local-load|local-setup|local-failed|tap-fault|report) ;;
+            guest|paired|prepare|preparing|signing|installing|verifying|finished|connect|ready|warming|sharing|listening|question|asking|reply|interrupted|reconnect|fault-[1-7][0-9]|fault-31-*|shared|offline|online|open-*|mind|local|local-load|local-setup|local-failed|guest-local|tap-fault|report) ;;
             *) echo "Unknown preview state: $state" >&2; exit 2 ;;
         esac
     done
@@ -152,6 +152,7 @@ if [[ "$mode" == preview ]]; then
         args=(--test-preview "$state")
         case "$state" in
             guest) ;;
+            guest-local) args=(--test-preview guest --test-mind-new) ;;
             connect) args+=(--test-paired) ;;
             local) args=(--test-preview connect --test-paired --test-mind-new) ;;
             local-*) args=(--test-preview connect --test-paired --"${state/local/test-mind}") ;;

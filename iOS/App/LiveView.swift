@@ -168,6 +168,9 @@ struct LiveView: View {
                     MoreOptions(local: {
                         model.use(.phone)
                         sheet = nil
+                    }, chatGPT: {
+                        model.use(.skydive)
+                        sheet = nil
                     }, connect: connectRouter, paste: pasteKey, claude: pasteClaude, close: { sheet = nil })
                 case .claude: ClaudePage(paste: pasteClaude, close: { sheet = nil })
                 case .router: RouterPage(connect: connectRouter, paste: pasteKey, close: { sheet = nil })

@@ -1,11 +1,11 @@
 // Changed from Mobile Dive by PallavAg (Apache 2.0): a new look and other changes. See NOTICE.
 import SwiftUI
 
-/// The other ways to run a call, for whoever asks. ChatGPT stays the first
-/// choice, so the comparison starts with it.
+/// Every way to run a call, for whoever asks. The AI on this iPhone comes first.
 struct MoreOptions: View {
     /// The AI on this iPhone was picked and is getting ready.
     let local: () -> Void
+    let chatGPT: () -> Void
     let connect: () -> Void
     let paste: (String) async -> String?
     let claude: (String) async -> String?
@@ -21,6 +21,8 @@ struct MoreOptions: View {
                     }
                 }
                 .buttonStyle(RowButton()).disabled(!mind.present).accessibilityIdentifier("options.local")
+                Button(action: chatGPT) { FlightRow(title: "ChatGPT", note: "Part of some ChatGPT plans.", icon: "person") { RowArrow() } }
+                    .buttonStyle(RowButton()).accessibilityIdentifier("options.chatgpt")
                 NavigationLink {
                     ChoicePage(title: "Claude") { ClaudeIntro() } bottom: { ClaudePaste(paste: claude) }
                 } label: {
@@ -70,9 +72,9 @@ private struct Comparison: View {
         var id: String { name }
     }
     private static let ways = [
+        Way(name: "Local", accuracy: 2, speed: 2, cost: "Free", sees: "No one", limit: "Gets lost in bigger tasks"),
         Way(name: "ChatGPT", accuracy: 4, speed: 4, cost: "Part of your plan", sees: "OpenAI", limit: "Not in every plan or region"),
         Way(name: "Claude", accuracy: 3, speed: 3, cost: "About 7¢ a request", sees: "Anthropic", limit: "Costs add up"),
-        Way(name: "Local", accuracy: 2, speed: 2, cost: "Free", sees: "No one", limit: "Gets lost in bigger tasks"),
         Way(name: "OpenRouter", accuracy: 3, speed: 3, cost: "About 7¢ a request", sees: "The model’s maker", limit: "Costs add up"),
     ]
     @Environment(\.dynamicTypeSize) private var type

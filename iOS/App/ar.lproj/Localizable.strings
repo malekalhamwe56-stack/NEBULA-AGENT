@@ -602,6 +602,8 @@
 "Dots" = "نقاط";
 "Galaxy" = "مجرّة";
 "Rings" = "حلقات";
+"**AI.** Download it once, or pick another." = "**الذكاء.** نزّله مرة واحدة، أو اختر غيره.";
+"Part of some ChatGPT plans." = "ضمن بعض اشتراكات ChatGPT.";
 "If iOS asks about Local Network, tap Allow." = "إن سألك iOS عن الشبكة المحلية فاضغط السماح (Allow).";
 "Pairing removed" = "أُزيل الاقتران";
 "Remove Screen Control in Developer Mode to revoke the iOS pairing too." = "أزل Screen Control من نمط المطور لإلغاء اقتران iOS أيضًا.";
