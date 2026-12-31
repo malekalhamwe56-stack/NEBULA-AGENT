@@ -1,7 +1,7 @@
 /* What the Dynamic Island, the Lock Screen and Control Center show, in Arabic. */
 "Screen Control couldn’t confirm that its local VPN is off." = "لم يتمكن Screen Control من التأكد من توقف الـVPN المحلي.";
 "iOS only offers its controls while Developer Mode is on." = "لا يتيح iOS أدوات التحكم إلا عند تشغيل نمط المطور.";
-"Open **Settings › Privacy & Security › Developer Mode** and turn it on." = "افتح **الإعدادات › الخصوصية والأمن › نمط المطور** (Developer Mode) وشغّله.";
+"Open **Settings › Privacy & Security › Developer Mode** and turn it on." = "افتح **الإعدادات › الخصوصية والأمن › نمط المطور** (⁦Developer Mode⁩) وشغّله.";
 "Screen Control stopped, so its local VPN wouldn’t stay on." = "توقف Screen Control حتى لا يبقى الـVPN المحلي مشغّلًا.";
 "Done" = "تم";
 "Listening" = "أستمع إليك";

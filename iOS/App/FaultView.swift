@@ -50,7 +50,7 @@ struct FaultSheet: View {
                     Text(verbatim: report).environment(\.layoutDirection, .leftToRight).font(.caption.monospaced()).lineSpacing(4).textSelection(.enabled).padding(18)
                         .accessibilityIdentifier("flight.fault.report")
                 }
-                .scrollIndicators(.hidden)
+                .scrollIndicators(.hidden).environment(\.layoutDirection, .leftToRight)
             }
         } bottom: {
             // Always in view, also on a short screen.

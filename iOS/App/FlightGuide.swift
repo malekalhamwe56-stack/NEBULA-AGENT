@@ -59,12 +59,12 @@ struct FlightGuide: View {
         }
         if fresh {
             return Page(title: device.title.isEmpty ? "Your iPhone,\nby voice" : device.title,
-                words: device.info.isEmpty ? "Say what you need. Skydive opens apps, taps and types for you." : device.info,
+                words: device.info.isEmpty ? "Say what you need. Screen Control opens apps, taps and types for you." : device.info,
                 steps: ["**Pair.** Approve Screen Control in Settings.", "**Check.** Make sure it can tap and type.", model.brain == .phone ? "**AI.** Download it once, or pick another." : "**Connect.** Sign in with ChatGPT."], now: 0,
                 note: "You need Wi-Fi. The pairing stays on this iPhone.")
         }
         if offer {
-            return Page(title: "One small download", words: "Apple’s control files let Skydive tap, type and switch apps. iOS needs them once.",
+            return Page(title: "One small download", words: "Apple’s control files let Screen Control tap, type and switch apps. iOS needs them once.",
                 note: "20.5 MB from GitHub or jsDelivr. Apple gets device details to approve them.")
         }
         if complete { return Page(title: "You’re all set", words: "Start a call, share your screen and say what you need.", note: "iOS asks for your screen and microphone every time.") }
@@ -76,7 +76,7 @@ struct FlightGuide: View {
                 : Page(title: "Connect ChatGPT", words: "Your iPhone is ready. Skydive comes with ChatGPT Pro and Business Premium. Plus has a limited trial.",
                     note: "Independent app. Sign-in may say Codex.")
         }
-        return Page(title: "Check your iPhone", words: "Make sure Skydive can tap and type here.",
+        return Page(title: "Check your iPhone", words: "Make sure Screen Control can tap and type here.",
             steps: ["Tap **Check connection**.", "If iOS asks to add a VPN, tap **Allow** and enter your passcode.", "Keep Screen Control open until it’s done."],
             note: "The local VPN may disconnect yours. Setup may download 20.5 MB and send device details to Apple.")
     }

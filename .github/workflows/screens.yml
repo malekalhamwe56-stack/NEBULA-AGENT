@@ -38,7 +38,7 @@ jobs:
         env:
           FLIGHT_SIM_LANG: ar
           FLIGHT_PREVIEW_PAUSE: 4
-        run: bash Tests/Flight/run.sh --preview paired guest-local local local-load mind listening question fault-31 open-settings open-ball open-mind open-claude open-action report
+        run: bash Tests/Flight/run.sh --preview guest-local open-mind prepare open-action report
       - name: Write them to the log
         if: always()
         run: |

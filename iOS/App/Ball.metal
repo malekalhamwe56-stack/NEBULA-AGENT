@@ -78,7 +78,7 @@ inline float3 rings(float2 q,float depth,float time,float energy){
   float2 p=position/size*2.f-1.f; float radius=length(p);
   if(radius>1.f) return half4(0);
   float limit=.80f+energy*.07f*(.85f+.15f*sin(time*5.f+atan2(p.y,p.x)*3.f));
-  float inside=clamp(radius/limit,0.f,1.f), depth=sqrt(max(0.f,1.f-inside*inside)); float2 q=p/limit;
+  float inside=clamp(radius/limit,0.f,1.f), depth=sqrt(max(0.f,1.f-inside*inside)); float2 q=p/(.80f+energy*.06f); // steady, so that straight lines stay straight
   float3 body=mix(ball::INK*1.05f,ball::DEEP*.62f,(1.f-smoothstep(-.9f,1.f,q.y))*.6f+.2f*depth);
   float light=clamp(dot(normalize(float3(q,depth+.001f)),normalize(float3(-.45f,-.6f,.7f))),0.f,1.f);
   body*=.55f+.75f*light;
