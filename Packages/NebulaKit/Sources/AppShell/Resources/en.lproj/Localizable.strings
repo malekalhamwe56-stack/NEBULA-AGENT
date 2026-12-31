@@ -263,7 +263,6 @@
 "performance.tools" = "Actions";
 "permission.ask" = "Ask";
 "permission.calendars" = "Calendar";
-"permission.camera" = "Camera";
 "permission.clipboard" = "Clipboard";
 "permission.contacts" = "Contacts";
 "permission.granted" = "Allowed";

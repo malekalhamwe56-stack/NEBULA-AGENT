@@ -40,6 +40,8 @@ jobs:
             APP_ID="$APP_ID" DEVELOPMENT_TEAM="$TEAM_ID" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
             2>&1 | tee archive.log | grep -E "error:|ARCHIVE" | sort -u
+      - name: Check what Apple would reject
+        run: python3 scripts/check-app.py "$RUNNER_TEMP/Nebula.xcarchive/Products/Applications/Nebula.app"
       - name: Upload
         run: |
           cat > export.plist <<PLIST

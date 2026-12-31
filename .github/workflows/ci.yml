@@ -88,6 +88,7 @@ jobs:
           set -o pipefail
           xcodebuild build -project NebulaAgent.xcodeproj -scheme NebulaAgent -configuration Release -destination "generic/platform=iOS" \
             -derivedDataPath /tmp/device $FLAGS CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/device.log | grep -E "error:|\*\* BUILD" | sort -u
+          python3 "$GITHUB_WORKSPACE/scripts/check-app.py" /tmp/device/Build/Products/Release-iphoneos/Nebula.app
           mkdir -p /tmp/out/Payload
           cp -R /tmp/device/Build/Products/Release-iphoneos/Nebula.app /tmp/out/Payload/
           cd /tmp/out && zip -qry Nebula-unsigned.ipa Payload && ls -la Nebula-unsigned.ipa

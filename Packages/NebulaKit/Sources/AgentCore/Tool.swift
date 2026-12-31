@@ -13,7 +13,7 @@ public enum RiskLevel: Int, Codable, CaseIterable, Comparable, Sendable {
 }
 
 public enum PermissionKind: String, Codable, CaseIterable, Sendable {
-    case calendars, reminders, contacts, photos, camera, microphone, speechRecognition
+    case calendars, reminders, contacts, photos, microphone, speechRecognition
     /// Reading the clipboard: iOS shows its own paste prompt.
     case clipboard
     case network

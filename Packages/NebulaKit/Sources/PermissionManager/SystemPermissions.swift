@@ -4,7 +4,6 @@ import AgentCore
 import Contacts
 import EventKit
 import Foundation
-import Photos
 import Speech
 
 /// Reads and requests real iOS permissions. Each prompt appears only when a step needs it.
@@ -27,7 +26,6 @@ public struct SystemPermissions: PermissionChecking {
         case .photos:
             // The system picker runs outside the app and hands over only what the person picks.
             .askedByIOS
-        case .camera: Self.map(AVCaptureDevice.authorizationStatus(for: .video))
         case .microphone:
             switch AVAudioApplication.shared.recordPermission {
             case .granted: .granted
@@ -54,7 +52,6 @@ public struct SystemPermissions: PermissionChecking {
         case .calendars: _ = try? await EKEventStore().requestFullAccessToEvents()
         case .reminders: _ = try? await EKEventStore().requestFullAccessToReminders()
         case .contacts: _ = try? await CNContactStore().requestAccess(for: .contacts)
-        case .camera: _ = await AVCaptureDevice.requestAccess(for: .video)
         case .microphone: _ = await AVAudioApplication.requestRecordPermission()
         case .speechRecognition: await Self.requestSpeech()
         case .photos, .clipboard, .network: break
@@ -73,16 +70,6 @@ public struct SystemPermissions: PermissionChecking {
         switch status {
         case .fullAccess: .granted
         case .writeOnly: .limited
-        case .denied: .denied
-        case .restricted: .restricted
-        case .notDetermined: .notDetermined
-        @unknown default: .notDetermined
-        }
-    }
-
-    private static func map(_ status: AVAuthorizationStatus) -> PermissionStatus {
-        switch status {
-        case .authorized: .granted
         case .denied: .denied
         case .restricted: .restricted
         case .notDetermined: .notDetermined
