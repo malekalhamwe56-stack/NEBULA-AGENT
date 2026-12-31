@@ -1,0 +1,96 @@
+name: Screen Control
+
+# Builds on every push to this branch. A tag that starts with testflight- also uploads it,
+# with the same secrets Nebula uses: APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8.
+on:
+  push:
+    branches: [screen-control]
+    tags: ['testflight-*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screen-control-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLAGS: -skipMacroValidation -skipPackagePluginValidation COMPILER_INDEX_STORE_ENABLE=NO
+
+jobs:
+  build:
+    if: github.ref_type == 'branch'
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - name: Tools
+        run: bash Tools/cloud-tools.sh
+      - name: Prepare the project
+        run: FLIGHT_FETCH_LOCKED=1 bash Tools/prepare.sh
+      - name: Build for iPhone, unsigned
+        run: |
+          set -o pipefail
+          xcodebuild build -project build/TestFlight/src/MobileDive.xcodeproj -scheme MobileDive -configuration Release \
+            -destination "generic/platform=iOS" -derivedDataPath /tmp/device $FLAGS -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO 2>&1 \
+            | tee /tmp/device.log | grep -E "error:|\*\* BUILD" | sort -u | sed 's/^.*error: .*$/::error::&/'
+      - name: Pack
+        run: |
+          mkdir -p /tmp/out/Payload && cp -R /tmp/device/Build/Products/Release-iphoneos/MobileDive.app /tmp/out/Payload/
+          cd /tmp/out && zip -qry ScreenControl-unsigned.ipa Payload && ls -la ScreenControl-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ScreenControl-unsigned
+          path: |
+            /tmp/out/ScreenControl-unsigned.ipa
+            /tmp/device.log
+          if-no-files-found: ignore
+
+  testflight:
+    if: github.ref_type == 'tag'
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env:
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check setup
+        env:
+          KEY: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          for name in TEAM_ID ASC_KEY_ID ASC_ISSUER_ID KEY; do
+            [ -n "${!name}" ] || { echo "::error::$name is missing"; missing=1; }
+          done
+          [ -z "$missing" ] || exit 1
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/key.p8"
+      - name: Tools
+        run: bash Tools/cloud-tools.sh
+      - name: Prepare the project
+        run: FLIGHT_FETCH_LOCKED=1 bash Tools/prepare.sh
+      - name: Archive
+        run: |
+          set -o pipefail
+          xcodebuild archive -project build/TestFlight/src/MobileDive.xcodeproj -scheme MobileDive -destination "generic/platform=iOS" \
+            -archivePath "$RUNNER_TEMP/ScreenControl.xcarchive" $FLAGS DEVELOPMENT_TEAM="$TEAM_ID" CURRENT_PROJECT_VERSION="$((100 + GITHUB_RUN_NUMBER))" \
+            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tee archive.log | grep -E "error:|ARCHIVE" | sort -u
+      - name: Upload
+        run: |
+          cat > export.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict>
+          <key>method</key><string>app-store-connect</string>
+          <key>destination</key><string>upload</string>
+          <key>signingStyle</key><string>automatic</string>
+          <key>manageAppVersionAndBuildNumber</key><false/>
+          <key>teamID</key><string>$TEAM_ID</string>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/ScreenControl.xcarchive" -exportPath out -exportOptionsPlist export.plist \
+            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+      - name: Clean up
+        if: always()
+        run: rm -f "$RUNNER_TEMP/key.p8"

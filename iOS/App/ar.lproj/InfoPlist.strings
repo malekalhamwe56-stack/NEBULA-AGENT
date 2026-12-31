@@ -1,0 +1,4 @@
+"NSLocalNetworkUsageDescription" = "اقرن هذا الآيفون للتحكم به من الجهاز نفسه أثناء مشاركة شاشتك.";
+"NSCameraUsageDescription" = "تدعم مكتبة WebRTC فيديو الكاميرا. يشارك Screen Control شاشتك وميكروفونك فقط أثناء الجلسة ولا يطلب الكاميرا.";
+"NSMicrophoneUsageDescription" = "يصل صوتك وشاشتك كاملة إلى الذكاء الاصطناعي الذي اخترته أثناء المكالمة. مع Skydive تكون هذه الجهة OpenAI.";
+"NSSpeechRecognitionUsageDescription" = "يكتب هذا الآيفون ما تقوله أثناء المكالمة مع الذكاء المحلي أو Claude.";
